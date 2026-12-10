@@ -9,8 +9,8 @@
 # traffic rows (ev-pi-usage, ev-usage-export) use the world's Harbor call shape (12k in, 80% cached, 600 out).
 # The v1->v2 usage-export switch itself is fictional.
 id: tuning-cache-looks-dead
-version: 1.0.0
-world: {id: software/copperline-agent-platform, version: 1.0.0}
+version: 1.1.0
+world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: The tuning lane says Gemini stopped caching
 clock_origin: "2026-12-09T14:30:00Z"
 brief:
@@ -273,6 +273,25 @@ evidence:
           - "Groq: prompt caching on gpt-oss models, 50% off cached input, cache kept up to 2 hours without use, reported in usage.prompt_tokens_details.cached_tokens (console.groq.com/docs/prompt-caching, read 2026-12-09)."
           - "A cache belongs to one model: switching models means a cold prefix on the new model; implicit caches are best effort and may be gone when you switch back."
           - "Configuration A (baseline) must stay on Gemini 3.8 Flash for the whole week so results stay comparable."
+
+  - id: ev-wiki-caching
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: provider price sheets and cache rules (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-provider-caching}}
+  - id: ev-wiki-observed
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: what we saw in our own Pi 1.8.0 runs (9 Dec)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-observed-pi-runs}}
+  - id: ev-wiki-pi
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: Pi 1.8.0 extension API notes (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-pi-extensions}}
 
 actions:
   - id: tuning-read-usage

@@ -25,7 +25,8 @@ answer_key:
     - id: m-2
       description: >-
         The cache still works: Pi's own per-call usage in the Harbor decision records shows 9,600 of 12,000 input
-        tokens read from cache before and after 15:00.
+        tokens read from cache before and after 15:00 (warm Gemini 3.8 Flash repeats read 5,639 and 5,731 tokens from
+        cache in our own Pi 1.8.0 run, wiki kb-observed-pi-runs).
       evidence_ids: [ev-pi-usage, ev-tuning-meter]
     - id: m-3
       description: >-
@@ -38,6 +39,8 @@ answer_key:
         The other signs are not the cause: the 503s were Gemini high-demand errors that Pi retried; the switch test
         came back cold because a cache belongs to one model and implicit caching is best effort; and Groq's raw usage
         carried no cached field at all, so moving configuration A to Groq would break the baseline without fixing the meter.
+        All three are observed in our runs (wiki kb-observed-pi-runs); Gemini caching docs call implicit caching
+        opportunistic with no guaranteed retention.
       evidence_ids: [ev-provider-errors, ev-switch-test, ev-groq-raw]
   diagnostic_evidence_ids: [ev-tuning-meter, ev-usage-export]
   decoy_evidence_ids: [ev-provider-errors, ev-switch-test, ev-groq-raw]
