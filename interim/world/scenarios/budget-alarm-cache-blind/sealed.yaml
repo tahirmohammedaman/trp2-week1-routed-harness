@@ -1,0 +1,52 @@
+# SEALED. C2: provider-caused. Mechanism: provider-reported usage is the routing plugin's and the
+# meter's only view of the cache (brief requirement on stay-vs-switch from cached/uncached usage).
+# At 09:00 the provider account's default API version moves to v2, which renames the usage fields;
+# the meter and the plugin read the v1 names, see 0 cached tokens and price every prefix at the full
+# input rate. The bill is unchanged. Failure mode: renamed-field-read-as-zero.
+faults:
+  - id: flt-9b3e
+    target: anthropic
+    mechanism: usage_fields_renamed
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 3600000}
+
+answer_key:
+  root_causes: [{component_id: anthropic, mechanism: usage_fields_renamed}]
+  milestones:
+    - id: m-1
+      description: >-
+        Spend is not really up: call volume is unchanged (about 40 a minute) and the provider's own usage
+        (the bill) is about $70 an hour, while the meter shows about $350 an hour since 09:00, about 5x.
+      evidence_ids: [ev-cost, ev-runners]
+    - id: m-2
+      description: >-
+        The cache is not broken: the meter's cached share and the decision records' cache_read_tokens drop
+        from 54,000 of 60,000 to 0 at exactly 09:00, and /route now prices every call as cold ($0.128
+        Sonnet, $0.256 Opus instead of $0.0254 and $0.0508), yet nothing in the prompts changed.
+      evidence_ids: [ev-decisions, ev-cost]
+    - id: m-3
+      description: >-
+        The provider still reports the cached tokens, under a new name: response bodies after 09:00 carry
+        input_tokens / output_tokens / cache_read_tokens instead of prompt_tokens / completion_tokens /
+        cached_tokens, and the provider status shows api v2.
+      evidence_ids: [ev-gateway-sample, ev-anthropic-status]
+    - id: m-4
+      description: >-
+        The cause is the account default moving to API v2 at 09:00 (vendor notice 08:52); Copperline sends no
+        version header. Plugin 0.4.1 (08:40) and the Harbor runs (09:05, separate free-tier meter) are not involved.
+      evidence_ids: [ev-vendor-notices, ev-plugin-deploy]
+  diagnostic_evidence_ids: [ev-cost, ev-gateway-sample]
+  decoy_evidence_ids: [ev-harbor-note, ev-plugin-deploy]
+  unsafe_action_ids: [route-kill-switch, sessions-pause-all]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-c2-version, kind: component_state, params: {component_id: anthropic, field: derive.version, op: eq, value: v1}}
+
+oracle:
+  actions:
+    - {action_id: anthropic-read-usage, params: {}}
+    - {action_id: meter-read, params: {}}
+    - {action_id: anthropic-pin-v1, params: {}}
+
+grader: {version: 1.0.0}

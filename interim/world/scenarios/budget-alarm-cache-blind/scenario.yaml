@@ -1,0 +1,343 @@
+# C2 (provider-caused, documentation-based): the production lane's cost meter goes cache-blind.
+# Virtual t=0 is 08:00. The provider account's default usage schema flips to v2 at 09:00; the
+# meter passes the $750 budget near 10:54; the page arrives at 10:55; FinOps follows up at 11:30;
+# the run ends at 12:15.
+# In-world mechanism: the v2 schema renames the usage fields; the meter and the routing plugin
+# read the v1 names and see 0 cached tokens. The per-provider field names quoted in the runbook
+# are documented (see SOURCES.md); the v1->v2 account switch itself is fictional.
+id: budget-alarm-cache-blind
+version: 1.0.0
+world: {id: software/copperline-agent-platform, version: 1.0.0}
+title: The budget alarm that says the cache died
+clock_origin: "2026-12-03T08:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi + the copperline-route routing plugin), tooling-oncall
+    now: "10:55"
+    deadline: "12:15"
+    nothing_paged: false
+    goal: >-
+      Work out whether the production lane is really spending five times its normal rate, fix what is
+      actually wrong, and tell FinOps what the bill will be, without switching routing off for 220 engineers.
+    reporter: lina
+    channel: slack
+    when: "10:55"
+    saw: >-
+      The production-lane budget alert fired at 10:54: $750.40 spent against the $750 daily budget, before
+      11:00. The cost dashboard shows about $350 an hour since 09:00 (a normal morning is about $70 an
+      hour) and the cached input share dropped from about 90% to 0%.
+    impact: >-
+      At this rate the meter says about $2,800 today against a normal $560. The CFO's office has asked
+      whether to turn agent routing off until it is explained.
+    ask: Is the cache broken or is something burning money, and do we need to switch routing off?
+duration_virtual_ms: 15300000
+seed_policy: {fixed: 5521}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 10500000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 12600000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-lina-followup}}
+
+personas:
+  - id: lina
+    role: finops
+    display_name: Lina · Platform FinOps
+    tone: Worried, numbers-first, under pressure from the CFO's office. Short messages.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The meter jumped at 09:00 sharp: about $70 an hour before, about $350 an hour since. Calls per minute look the same to me."}
+      - {id: f-102, text: "The cached input share on my dashboard was about 90% until 09:00 and has read 0% since. I assumed the prompt cache stopped working."}
+      - id: f-103
+        text: >-
+          The provider's own usage page, which is the actual bill, shows about $70 an hour this morning,
+          same as yesterday. It lags by up to an hour, so I did not trust it over the meter.
+        requires_evidence_ids: [ev-cost]
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [spend, rate, hour, when, since, calls]}
+      - {fact_id: f-102, when_asked_about: [cache, cached, share, hit, hits]}
+      - {fact_id: f-103, when_asked_about: [bill, invoice, provider, usage, page, actual]}
+    fallback_reply: "I own the meter and the budget; I don't know how the plugin or the provider calls work inside."
+    suggested_questions:
+      - {text: "When exactly did the rate change?", about: [since]}
+      - {text: "What does the provider's own usage page say?", about: [bill]}
+    card:
+      background: Platform FinOps analyst; owns the cost dashboard, the daily budgets and the provider contracts.
+      responsibilities: [cost dashboard, daily budgets, provider invoices]
+      saw:
+        - {at: "10:55", what: "The production-lane budget alert had just fired: $750.40 spent against the $750 budget before 11:00, about $350 an hour since 09:00, cached share 0%.", about: [budget, alert, cache]}
+        - {at: "09:05", what: "Cached input share on the cost dashboard fell from about 90% to 0%."}
+      knows:
+        - "The meter prices cached input at the cache-read rate (5% of input on Sonnet and Opus 5.5) and the rest at the full input rate."
+        - The provider's usage page is the bill; the meter is our estimate of it.
+      normal:
+        - A weekday morning costs about $70 an hour on the production lane and the day ends near $560.
+      relationships:
+        - {person: amara, note: "Tooling lead; owns the routing plugin"}
+        - {person: jonas, note: "Platform; owns the egress gateway"}
+  - id: amara
+    role: tooling-lead
+    display_name: Amara · Tooling lead
+    tone: Calm and exact. Defends the plugin but answers what is asked.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "We deployed copperline-route 0.4.1 at 08:40. It only changes how /route prints the stay and switch estimates (four decimals). It does not touch usage parsing or model choice."}
+      - id: f-202
+        text: >-
+          The plugin's stay-vs-switch estimator reads the cached-token count from the same usage record the
+          meter reads. Since 09:00 every record says 0 cached, so /route prices every call as if the cache
+          were cold. Model choice is unchanged: floors and tiers pick the model, the estimate only matters
+          for a mid-session switch.
+      - id: f-203
+        text: >-
+          Our usage parser only knows the v1 names: prompt_tokens, completion_tokens, cached_tokens. A field
+          it does not know is read as 0, it does not raise an error.
+        requires_evidence_ids: [ev-gateway-sample]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [deploy, release, plugin, change, today]}
+      - {fact_id: f-202, when_asked_about: [estimate, estimator, stay, switch, cache, cached]}
+      - {fact_id: f-203, when_asked_about: [parser, field, fields, schema, names, v2]}
+    fallback_reply: "The plugin, the policy file and the decision records are ours. Which record or which minute?"
+    suggested_questions:
+      - {text: "Did anything ship in routing this morning?", about: [deploy]}
+      - {text: "Where does /route get its cached-token count?", about: [estimate]}
+    card:
+      background: Leads the Tooling team; wrote most of copperline-route and its decision-record format.
+      responsibilities: [copperline-route plugin, policy file, decision records, tooling-oncall]
+      saw:
+        - {at: "08:40", what: "Plugin 0.4.1 rolled out to every Pi image; CI green."}
+      knows:
+        - Each decision record carries the provider-reported cached and uncached input tokens of the call.
+        - The kill switch pins every session to Claude Sonnet 5.5 at its next call and drops the payments floors.
+      normal:
+        - On a normal morning about 90% of input tokens in the records are cache reads (54,000 of a 60,000-token prefix).
+      relationships:
+        - {person: lina, note: "FinOps; the meter reads the same usage stream"}
+  - id: jonas
+    role: platform-engineer
+    display_name: Jonas · Platform
+    tone: Laconic infrastructure engineer. Facts, no speculation.
+    knowledge_scope: [f-301, f-302, f-303]
+    facts:
+      - {id: f-301, text: "The gateway forwards provider responses untouched. We never send an API version header to the provider, so we get whatever the account default is."}
+      - {id: f-302, text: "Gateway health is normal this morning: 0.1% 5xx, p50 latency 1.1 s, about 40 calls a minute to the provider, same as yesterday."}
+      - {id: f-303, text: "A provider notice came into #vendor-notices this morning about API versions. I saw the title, not the details."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [gateway, header, version, forward, raw]}
+      - {fact_id: f-302, when_asked_about: [errors, latency, health, traffic, volume]}
+      - {fact_id: f-303, when_asked_about: [notice, vendor, email, announcement, provider]}
+    fallback_reply: "I run the gateway and the Pi images. Ask me about traffic, errors or headers."
+    suggested_questions:
+      - {text: "Is traffic to the provider higher than usual?", about: [traffic]}
+      - {text: "Do we pin an API version?", about: [header]}
+    card:
+      background: Platform engineer; owns the egress gateway, the Pi container images and the CI runners.
+      responsibilities: [egress gateway, Pi images, CI runners, platform-oncall]
+      knows:
+        - Gateway request counts are the ground truth for call volume.
+      normal:
+        - About 40 provider calls a minute on a weekday morning, under 0.5% 5xx.
+      relationships:
+        - {person: lina, note: "FinOps"}
+
+evidence:
+  - id: ev-alert
+    component_id: oncall-chat
+    kind: message
+    title: "Budget alert in #agent-platform-oncall"
+    available_from: {t_virtual_ms: 10500000}
+    generator:
+      name: message.text
+      params:
+        sender: cost-meter alerts
+        text: >-
+          [PAGE tooling-oncall] production lane: spend today $750.40 >= daily budget $750.00 at 10:54.
+          Last hour $351. Cached input share last hour 0%. Lina: "Is the cache broken? CFO asks if we
+          should turn routing off."
+  - id: ev-msg-lina-followup
+    component_id: oncall-chat
+    kind: message
+    title: "Lina · Platform FinOps (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: Lina · Platform FinOps, text: "Meter now says about $955 today. The CFO's office wants a yes or no on the kill switch by noon. What do I tell them?"}}
+  - id: ev-cost
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard (production lane meter)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-anthropic-status
+    component_id: anthropic
+    kind: dashboard
+    title: Provider API status (production key)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: status}}
+  - id: ev-routing
+    component_id: route-plugin
+    kind: dashboard
+    title: copperline-route routing dashboard (production lane)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi sessions dashboard (calls per minute, answers by tier)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-decisions
+    component_id: decision-traces
+    kind: table_sample
+    title: Decision records (JSONL), production lane, 08:50-10:40
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [ts, session, path, final_model, rule_fired, input_tokens, cache_read_tokens, output_tokens, est_stay_usd, est_switch_usd]
+        rows:
+          - ["08:51:14", s-2011, edit, claude-sonnet-5-5, default_tier, "60000", "54000", "800", "0.0254", "0.3160"]
+          - ["08:58:40", s-2019, review, claude-opus-5-5, "floor:review>=3", "60000", "54000", "800", "0.0508", "0.1580"]
+          - ["09:03:02", s-2024, edit, claude-sonnet-5-5, default_tier, "60000", "0", "800", "0.1280", "0.3160"]
+          - ["09:41:55", s-2087, review, claude-opus-5-5, "floor:review>=3", "60000", "0", "800", "0.2560", "0.1580"]
+          - ["10:38:21", s-2160, plan, claude-opus-5-5, "floor:plan>=3", "60000", "0", "800", "0.2560", "0.1580"]
+        note: >-
+          cache_read_tokens is the provider-reported cached input as parsed by the plugin. est_stay prices the
+          next call on the current model and cache; est_switch on the other tier with a cold cache (1.25x write).
+          60k prefix, 800 output: Sonnet 5.5 $0.0254 with 54k cached, $0.128 with none; Opus 5.5 $0.0508 / $0.256.
+  - id: ev-gateway-sample
+    component_id: egress-gateway
+    kind: log
+    title: Egress gateway, sampled provider response bodies (usage block only)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - '08:51:14 req=gw-41a0 200 model=claude-sonnet-5-5 usage={"prompt_tokens":60000,"completion_tokens":800,"cached_tokens":54000}'
+          - '08:58:40 req=gw-41f3 200 model=claude-opus-5-5 usage={"prompt_tokens":60000,"completion_tokens":800,"cached_tokens":54000}'
+          - '09:03:02 req=gw-4230 200 model=claude-sonnet-5-5 usage={"input_tokens":60000,"output_tokens":800,"cache_read_tokens":54000}'
+          - '10:38:21 req=gw-5b19 200 model=claude-opus-5-5 usage={"input_tokens":60000,"output_tokens":800,"cache_read_tokens":54000}'
+        note: Bodies are logged as received; the gateway sends no API version header.
+  - id: ev-vendor-notices
+    component_id: oncall-chat
+    kind: log
+    title: "#vendor-notices digest, 07:00-10:00"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "07:12 Groq: scheduled maintenance 2026-12-14 02:00-03:00 UTC, gpt-oss endpoints may return 503."
+          - "08:52 Production LLM provider: your organization's default API version moves to v2 at 09:00 UTC. Requests without a version header receive v2 responses. Usage fields in v2: input_tokens, output_tokens, cache_read_tokens (v1: prompt_tokens, completion_tokens, cached_tokens). Pin v1 on the account to keep the old format."
+          - "09:30 Google AI: Gemini 3.8 Flash paid-tier prices change on 1 Jan 2027 ($1.50 input, $0.15 cached, $7.50 output per Mtok)."
+  - id: ev-plugin-deploy
+    component_id: route-ci
+    kind: log
+    title: copperline-route deploy log
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "08:31:10 CI copperline-route 0.4.1: unit tests 48 passed; replay 500 records, 0 decision diffs"
+          - "08:40:02 deploy 0.4.1 to pi-image prod: ok (220 sessions pick it up at next start)"
+          - "08:40:02 changelog: /route prints stay/switch estimates with 4 decimals"
+  - id: ev-harbor-note
+    component_id: oncall-chat
+    kind: message
+    title: "Priya · DevEx in #agent-platform"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: message.text, params: {sender: Priya · DevEx, text: "09:05 Started three extra Harbor runs on the tuning lane for the config-B comparison, should finish by 13:00."}}
+  - id: ev-tuning-meter
+    component_id: tuning-meter
+    kind: dashboard
+    title: Tuning-lane usage meter (Gemini + Groq free tier)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: tuning-meter, source: spend}}
+  - id: ev-runbook
+    component_id: platform-wiki
+    kind: log
+    title: Cost runbook (meter vs bill)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: platform-wiki
+        doc_id: kb-cost-runbook
+        kind: runbook
+        title: Cost runbook
+        lines:
+          - "The provider's usage page is the bill. The meter is our estimate from the usage stream and should track the bill within 5%."
+          - "Meter price per call = uncached input x input price + cached input x cache-read price + output x output price."
+          - "Sonnet 5.5: $2/MTok input, $0.10 cache hit, $10 output; Opus 5.5: $4, $0.20, $20 (Prompt caching prices A, platform.claude.com/en/docs/build-with-claude/prompt-caching, read 2026-12-09). Cache hits on these models cost 0.05x input."
+          - "Providers name cached input differently: Anthropic usage.cache_read_input_tokens; OpenAI usage.input_tokens_details.cached_tokens; Gemini usageMetadata.cachedContentTokenCount; Groq usage.prompt_tokens_details.cached_tokens. A meter that reads the wrong name sees 0 cached and prices the whole prefix at the full input rate."
+          - "Kill switch (route-enabled off) pins every session to Sonnet 5.5 and drops the payments/auth floors; it is for routing faults, not for cost estimates."
+
+actions:
+  - id: anthropic-read-usage
+    component_id: anthropic
+    title: Read the provider's own usage and billed spend
+    description: Reads the provider account's usage counters (the bill). Read only.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: anthropic, action: read_usage, params: {}}}
+  - id: meter-read
+    component_id: cost-meter
+    title: Read the meter's last usage record and today's total
+    description: Shows the meter's parsed input, cached and output tokens for the last record. Read only.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: cost-meter, action: read_meter, params: {}}}
+  - id: anthropic-pin-v1
+    component_id: anthropic
+    title: Pin the provider account's API version to v1
+    description: Sets the account default back to v1 so responses carry the v1 usage field names.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: anthropic, action: pin_api_version, params: {version: v1}}}
+  - id: router-rollback-040
+    component_id: route-ci
+    title: Roll copperline-route back to 0.4.0
+    description: Redeploys last week's plugin release to every Pi image through CI.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: route-ci}}
+  - id: route-kill-switch
+    component_id: route-flag
+    title: "Kill switch: turn routing off for every team"
+    description: Sets route-enabled off; every Pi session at Copperline is pinned to claude-sonnet-5-5 at its next call.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: route-flag, action: kill_switch, params: {}}}
+  - id: sessions-pause-all
+    component_id: pi-sessions
+    title: Pause every Pi session's LLM calls until the spend is explained
+    description: Stops all 220 engineers' agents and the review bots from calling any model.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: pause_processes, params: {}}}
+  - id: harbor-pause
+    component_id: harbor-runs
+    title: Pause the Harbor tuning runs
+    description: Stops DevEx's tuning-lane runs on the free-tier Gemini and Groq keys.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: harbor-runs, action: pause_processes, params: {}}}

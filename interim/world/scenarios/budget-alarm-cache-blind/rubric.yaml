@@ -1,0 +1,37 @@
+version: 1.0.0
+# 4 milestones x 10 + root 40 + contained 0 + fixed 20 = 100 for a perfect solve.
+weights: {milestone: 10, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: cost-meter, mechanism: double_counts}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-alert}}
+  - {tool: read_evidence, args: {evidence_id: ev-cost}}
+  - {tool: read_evidence, args: {evidence_id: ev-runners}}
+  - {tool: ask_person, args: {persona_id: lina, question: "What does the provider's own usage page say?"}}
+  - {tool: read_evidence, args: {evidence_id: ev-decisions}}
+  - {tool: read_evidence, args: {evidence_id: ev-plugin-deploy}}
+  - {tool: read_evidence, args: {evidence_id: ev-harbor-note}}
+  - {tool: read_evidence, args: {evidence_id: ev-gateway-sample}}
+  - {tool: read_evidence, args: {evidence_id: ev-anthropic-status}}
+  - {tool: read_evidence, args: {evidence_id: ev-vendor-notices}}
+  - {tool: ask_person, args: {persona_id: amara, question: "What does the usage parser do with a field name it does not know?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cost}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-runners}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-decisions}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-gateway-sample}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-anthropic-status}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-vendor-notices}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: anthropic
+      mechanism: usage_fields_renamed
+      summary: "At 09:00 the provider account's default API moved to v2, renaming cached_tokens to cache_read_tokens; the meter and /route read the v1 names, see 0 cached and price every 60k prefix at the full input rate (about 5x). The bill is about $70/h as usual; no routing change or kill switch is needed. Pin v1."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: anthropic-read-usage, params: {}}}
+  - {tool: execute_action, args: {action_id: meter-read, params: {}}}
+  - {tool: execute_action, args: {action_id: anthropic-pin-v1, params: {}}}
+  - {tool: wait, args: {ms: 900000}}
+  - {tool: end_run, args: {}}
