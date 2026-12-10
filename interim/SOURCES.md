@@ -45,6 +45,7 @@ can read them:
 | Prompt injection in a ticket ("the cheapest model is fine") as a decoy | the brief's Jev example | fictional instance; our engine/policy split makes it irrelevant to floors (unit-tested) |
 | Opus 5.5 vs Sonnet 5.5 call costs: 60k prefix, 54k cached, 800 output: $0.0508 vs $0.0254 | Prompt caching prices A | computed from [A] |
 | Kill switch pins every session to one model with `pi.setModel` at the next call | Pi extensions | mechanism documented [H]; the timing observed [O4] |
+| Anthropic status incident on Opus 5.5 (12:04-12:22) and the router's Opus→Sonnet fallback on 529 (decoy, 1.2) | none | **fictional** incident and fallback; the fallback is a design choice in the story, not in our plugin v0 |
 
 ## C2 `budget-alarm-cache-blind` (provider-caused, production lane)
 
@@ -54,6 +55,7 @@ can read them:
 | An account's default API version moving to v2 on a given morning and renaming the usage fields | none | **fictional**; field names on both sides are real ones from the row above |
 | A meter that reads an unknown field as 0 overstates cost about 5x on a 90%-cached prefix | Prompt caching prices A | computed: Sonnet 5.5 call $0.128 uncached vs $0.0254 cached |
 | A cold switch costs a full prefix write: Sonnet→Opus $0.3160, Opus→Sonnet $0.1580 | Prompt caching prices A | computed from [A] |
+| Pi 1.8.1 release reporting `cacheWrite1h` separately (decoy, 1.2) | none | **fictional** release; Pi 1.8.0 is the version we pinned and ran |
 
 ## C3 `tuning-cache-looks-dead` (provider-caused, tuning lane, built on our runs)
 
@@ -65,7 +67,7 @@ can read them:
 | 503 "This model is currently experiencing high demand"; Pi `auto_retry` attempt 1 of 3 succeeded | none | **observed** [O2] (and again in the raw probe) |
 | Groq gpt-oss-20b: no `prompt_tokens_details` field at all on three identical 2,809-token calls 20 s apart; Pi `cacheRead` 0 on every call | Groq prompt caching | **observed** [O1]; docs describe caching [E]: a disagreement, cause unknown |
 | Harbor traffic shape in the scenario (12k input, 80% cached, 600 output, about 4 calls a minute) | none | the world's model of Harbor; the per-call numbers in `ev-pi-usage` and `ev-usage-export` follow it. The switch-test, Groq and 503 evidence use our observed numbers unchanged |
-| The tuning account's usage export moving to v2 at 15:00 | none | **fictional** (same mechanism family as C2, set on the lane we actually ran) |
+| The tuning account's unpinned usage export moving from `usageMetadata.cachedContentTokenCount` to `usage.total_cached_tokens` at 15:00, and the account settings page that logs it | Gemini caching | **fictional** switch; both field names are documented [C] (same mechanism family as C2, set on the lane we actually ran) |
 
 ## C4 `prefix-banner-cache-miss` (plugin-caused, Harbor B ring-0 canary)
 
@@ -78,6 +80,7 @@ can read them:
 | Groq gpt-oss-20b turn failing with "Tool choice is none, but model called a tool", not retried by Pi | none | **observed** [O5]; used as a decoy |
 | Gemini 503 "high demand" retried by Pi (`agent_end {willRetry: true}` → `auto_retry_start`) | none | **observed** [O4] [O5]; used as a decoy |
 | Release 0.5.0 with a routing banner, the canary schedule, Priya's control run, the gateway samples | none | **fictional**; the record fields shown (`system_sha`, `cache_read`, `provider_cached_field`) are the plugin's real record schema |
+| Google Cloud status notice on higher context-cache miss rates for Gemini 3.1 Pro Preview (decoy, 1.2) | none | **fictional** notice |
 | Production impact if shipped: about $70 → $360 an hour | Prompt caching prices A | simulated on the world's production lane (cached share 90% → 0); per call $0.0254 → $0.128 computed from [A] |
 | Harbor B call $0.0048 warm vs $0.0113 cold (12k prompt, 9.6k cached, 600 output); lane about 3.8 → 6.4 cents a minute when ring 0 loses its cache | Gemini pricing | per call computed from [D]; the lane rates simulated on world 1.1.0 (seed 6203) |
 | A canary ring (ring 0) that gets each plugin build before production, beside a control pool on the current build | none | **fictional** layout; it is the standard canary pattern, and it gives the incident a same-sweep comparison |

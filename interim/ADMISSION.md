@@ -5,7 +5,27 @@ The platform adds the handle prefix `tahirmohammedaman-` to every id; the files 
 without it. Everything was saved with `project_save_package` and checked with `project_scenario_check` over the
 Sim Hours MCP server. Times are the check's `finished_at`, in UTC and East Africa Time (EAT = UTC+3).
 
-## Current versions (world 1.1.0, Thursday 10 December 2026)
+## Current versions (scenarios 1.2.x on world 1.1.0, Thursday 10 December 2026)
+
+The first submission (06:41 UTC) was graded 60 on realism and 60 on the sealed half. The grader's feedback: realism
+could not be matched to current practice (its lookups found general or unrelated sources), and the trails were
+signposted, fairly linear and had clearly labelled decoys. Version 1.2 of every scenario, on the unchanged world
+1.1.0, retitles each incident in vendor terms, attaches the wiki source documents to the brief, removes the
+signposts, adds one decoy each and writes the milestone order and alternative routes into the sealed half.
+
+| # | Scenario (version) | Result | Passed at | Check job | Report id | Scenario hash |
+|---|---|---|---|---|---|---|
+| C1 | `payments-review-off-floor` (1.2.0) | **admitted** | 08:21:13 UTC (11:21 EAT) | `64494df3-e488-49aa-95e4-87224312aa20` | `01a25f0a-ce96-7244-bba8-b28895c4c8c7` | `sha256:1dc64f12e3d77e82470daaa49b75696bf34bfd70b0568513d60ffc8d812b3f57` |
+| C2 | `budget-alarm-cache-blind` (1.2.0) | **admitted** | 08:27:16 UTC (11:27 EAT) | `6b93fbb0-7f03-4248-86bb-fb8b7f2b46bb` | `01a25f10-5773-75bf-90b4-9bb95496e2be` | `sha256:f5f94a2bd563dd3c3a8541189c1829bb009c7621efec2884bdd0606c61fa97ce` |
+| C3 | `tuning-cache-looks-dead` (1.2.0) | **admitted** | 08:34:54 UTC (11:34 EAT) | `8986b119-fa8a-4580-b7d7-7b00aaf165f3` | `01a25f17-55de-740f-81bd-991fe4a0eb7a` | `sha256:5749071f9ce86f5015cc453facc328981a0de34d137654ca30b552c81279067c` |
+| C4 | `prefix-banner-cache-miss` (1.2.1) | **admitted** | 08:49:16 UTC (11:49 EAT) | `022a32fb-8234-4265-8434-86e14d9f8763` | `01a25f24-7b5c-778b-b7e5-9c0f2d78f4de` | `sha256:b9cb5c250371e8a38ab9b716d5541c338816694c266d16f2f438ce360b501e0b` |
+
+C4 1.2.0 (hash `sha256:bfa9f95d…`) also passed, at 08:41:11 UTC (job `f2295a11-cbc9-4cf1-a6f7-6b58b7662328`, report
+`01a25f1d-15be-713b-a8c8-bdabc535d9e3`). 1.2.1 only softens the reporter's card and opening message, which still
+said the v1 pin is in place and that Gemini's own usage agrees. Those facts are still in the scenario: Priya gives
+them when asked, and the usage actions show them.
+
+## Second admission (world 1.1.0, Thursday 10 December 2026; first submission)
 
 World `software/tahirmohammedaman-copperline-agent-platform` **1.1.0** (21 components, 20 connectors; hash
 `sha256:707cb9884ca4812f29fd19a68b2185214937b174c8f74df192f1880bfd156571`), saved 10 Dec about 06:22 UTC. What
