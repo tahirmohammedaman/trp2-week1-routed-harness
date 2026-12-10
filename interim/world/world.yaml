@@ -1,0 +1,171 @@
+id: software/copperline-agent-platform
+version: 1.0.0
+domain: software
+title: Copperline agent platform (Pi + copperline-route)
+description: |
+  Copperline is a payments company in Toronto with 220 engineers. Its engineers run the Pi coding
+  agent (@earendil-works/pi-coding-agent 1.8.0) on most of their work: feature changes, refactors,
+  test fixes and code review on the payments, auth, ledger and internal-tools repositories. The
+  internal tooling team ships **copperline-route**, a Pi extension that picks a model and reasoning
+  effort before each LLM call and for each sub-task handed to a fresh context.
+
+  ## How a call flows
+  A Pi session (an engineer's workstation container, or a CI review bot) asks the routing plugin for
+  a model. The plugin reads its policy file (`policy/route-policy.yaml`, versioned, owned by Tooling,
+  readable by non-engineers): allowed models, a cost ceiling per task, minimum tiers (floors) for
+  sensitive work, step-up and step-down rules, and a no-switch rule for warm caches. The floor is
+  stored as `floor: 3` and covers the two task paths that touch `payments/` and `auth/`: `review`
+  (the CI review bot and engineers' review sessions) and `plan` (sub-task specs written before a
+  change). Everything else (`summarize`, refactors, test fixes) starts at tier 2. A decision engine (the no-LLM `rules` engine; `jev` is a second engine behind
+  the same interface) suggests a tier with a confidence; the policy has the last word and applies the
+  floors **after** the engine. Before any switch the plugin prices the next call twice, stay vs switch,
+  from the prefix size, the time since the last call against the provider's cache lifetime, and the
+  provider's read and write prices. Pi then sends the call through the egress gateway to the provider.
+
+  ## Two lanes
+  - **Production lane (Anthropic).** Tier 3 Claude Opus 5.5, tier 2 Claude Sonnet 5.5, tier 1 Claude
+    Haiku 5.5. Prices per million tokens (Prompt caching prices A, platform.claude.com prompt-caching
+    page, read 2026-12-09): Opus 5.5 $4 input, $5 5-minute cache write, $0.20 cache hit, $20 output;
+    Sonnet 5.5 $2 / $2.50 / $0.10 / $10; Haiku 5.5 $0.10 / $0.125 / $0.01 / $0.50. Cache hits on Opus
+    and Sonnet 5.5 cost 0.05x input; writes with the default 5-minute lifetime cost 1.25x. "By default,
+    the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the
+    cached content is used." Usage fields: `cache_read_input_tokens`, `cache_creation_input_tokens`,
+    `input_tokens`. For comparison the OpenAI lane Copperline evaluated (Prompt caching prices B):
+    GPT-5.6+ caches by default for 30 minutes, writes cost 1.25x, reads 0.1x, reported in
+    `usage.input_tokens_details.cached_tokens`.
+  - **Tuning lane (Gemini + Groq).** Harbor runs of SWE-rebench tasks used to tune the policy. This week
+    they run configuration A (pinned to the strongest tuning model, tier 3) as the baseline. Tier 3
+    `google/gemini-3.8-flash` ($0.75 input, $0.075 cached, $3.75 output per Mtok through 31 Dec 2026;
+    $1.50 / $0.15 / $7.50 from 1 Jan 2027), tier 2 `google/gemini-3.1-flash-lite` ($0.25 / $0.025 /
+    $1.50), tier 1 `groq/openai/gpt-oss-20b` ($0.17 input, 50% off cached, $0.36 output). Gemini caches
+    implicitly on 4,096+ token prefixes with a best-effort lifetime and reports hits as
+    `usageMetadata.cachedContentTokenCount`; Groq caches gpt-oss prefixes for up to 2 hours without
+    use and reports `usage.prompt_tokens_details.cached_tokens`. Pi normalises both into its own
+    `usage.cacheRead` / `usage.input` fields. Free-tier keys: requests are rate-limited per project.
+
+  ## Where people look
+  - **Decision traces**: one JSONL record per decision (engine inputs and output, policy rule fired,
+    stay and switch estimates, provider-reported cached and uncached tokens, task outcome), shipped
+    to the `decision-traces` log and read with `/route` in Pi or in the Traces viewer.
+  - **Cost dashboard**: the usage meters per lane (spend per key per day, cached share), owned by
+    Platform FinOps; the production lane's daily budget is $750 (a normal weekday ends near $560),
+    and a budget alert pages #agent-platform-oncall. The meters read the provider
+    usage records in the v1 schema (`prompt_tokens`, `completion_tokens`, `cached_tokens`) and
+    price cached tokens at the lane's cache-read rate. The provider's own usage page is the bill.
+  - **Gateway log**: every provider call with status, latency and request id.
+  - **CI**: the `copperline-route` repo's pipeline runs the policy test-suite and a replay of the last
+    500 decision records against any policy change before merge.
+  - **Kill switch**: the `route-enabled` flag; off returns every Pi session to one pinned model
+    (Claude Sonnet 5.5) at the next call.
+
+  ## Owners and on-call
+  - Tooling team (Amara Okafor, lead; on-call rotation `tooling-oncall`): plugin, policy file, engines.
+  - Platform team (Jonas Becker): egress gateway, Pi container images, CI runners.
+  - Platform FinOps (Lina Haddad): cost dashboard, budgets, provider contracts.
+  - Payments engineering (Tomás Rivera, EM): main user of the floor on `payments/`.
+  - Developer Experience (Priya Nair): Harbor tuning runs and SWE-rebench evaluation.
+  Paging: cost alerts and kill-switch use page `tooling-oncall`; gateway errors page `platform-oncall`.
+components:
+  - id: pi-sessions
+    use: software/task-runner@1.0.0
+    title: Pi sessions (engineers + CI review bots)
+    props: {processes: 8, tasks_per_min: 6, input_tokens: 60000, output_tokens: 800, cached_share_bp: 9000, floor_share_bp: 1500}
+  - id: route-plugin
+    use: software/model-router@1.0.0
+    title: copperline-route plugin (production policy)
+    props:
+      floor_paths: [review, plan]
+      floor_tier: 3
+      default_tier: 2
+      premium_model: claude-opus-5-5
+      standard_model: claude-sonnet-5-5
+      economy_model: claude-haiku-5-5
+      plan_rpm: 4000
+      processes: 8
+      max_fallbacks: 1
+      fallback_respects_floor: true
+      budget_scope: shared
+      api_key: copperline-prod
+  - id: anthropic
+    use: software/llm-provider@1.0.0
+    title: Anthropic API (production lane)
+    props: {premium_model: claude-opus-5-5, standard_model: claude-sonnet-5-5, economy_model: claude-haiku-5-5, premium_price: 400, standard_price: 200, economy_price: 10, cached_price_bp: 500, output_price_multiple: 5, rpm_per_key: 4000, tpm_per_key: 40000000, base_latency_ms: 900, ms_per_output_token: 12}
+  - id: cost-meter
+    use: software/usage-meter@1.0.0
+    title: Cost dashboard (production lane meter)
+    props: {cached_field: cached_tokens, cached_price_bp: 500, output_price_multiple: 5, daily_budget_minor: 75000}
+  - id: harbor-runs
+    use: software/task-runner@1.0.0
+    title: Harbor tuning runs (SWE-rebench, Pi in containers)
+    props: {processes: 2, tasks_per_min: 2, input_tokens: 12000, output_tokens: 600, cached_share_bp: 8000, floor_share_bp: 0}
+  - id: route-tuning
+    use: software/model-router@1.0.0
+    title: copperline-route plugin (tuning policy)
+    props:
+      floor_paths: [review, plan]
+      floor_tier: 3
+      default_tier: 3
+      premium_model: gemini-3.8-flash
+      standard_model: gemini-3.1-flash-lite
+      economy_model: gpt-oss-20b
+      plan_rpm: 30
+      processes: 2
+      max_fallbacks: 1
+      fallback_respects_floor: true
+      budget_scope: shared
+      api_key: tuning-free-tier
+  - id: tuning-providers
+    use: software/llm-provider@1.0.0
+    title: Gemini + Groq free tier (tuning lane)
+    props: {premium_model: gemini-3.8-flash, standard_model: gemini-3.1-flash-lite, economy_model: gpt-oss-20b, premium_price: 75, standard_price: 25, economy_price: 17, cached_price_bp: 1000, output_price_multiple: 5, rpm_per_key: 30, tpm_per_key: 250000, base_latency_ms: 700, ms_per_output_token: 8}
+  - id: tuning-meter
+    use: software/usage-meter@1.0.0
+    title: Tuning-lane usage meter
+    props: {cached_field: cached_tokens, cached_price_bp: 1000, output_price_multiple: 5, daily_budget_minor: 1000}
+  - id: route-flag
+    use: software/feature-flag-service@1.0.0
+    title: route-enabled kill switch
+  - id: decision-traces
+    use: builtin/message_log@1
+    title: Decision traces (JSONL, one record per decision)
+    props:
+      partitions: 4
+      rate_per_min: 48
+      retention_hours: 720
+      team: tooling
+      card: {purpose: "One JSONL record per routing decision: engine inputs/output, rule fired, stay vs switch estimate, provider-reported cached/uncached tokens, outcome. Read with /route or the Traces viewer.", owner: "Tooling (Amara Okafor)", quirks: ["About 48 records a minute in working hours; a switch record always carries both estimates."]}
+  - id: egress-gateway
+    use: builtin/gateway@1
+    title: Egress gateway (Pi → providers)
+    props:
+      team: platform
+      card: {purpose: "Forwards every Pi LLM call to Anthropic, Gemini or Groq; logs status, latency and request id.", owner: "Platform (Jonas Becker)", quirks: ["p50 about 1 s to Anthropic; under 0.5% 5xx; provider status incidents are posted to #agent-platform."]}
+  - id: route-ci
+    use: builtin/service@1
+    title: copperline-route CI (policy tests + 500-record replay)
+    props:
+      team: tooling
+      card: {purpose: "Runs the policy test-suite and replays the last 500 decision records against any policy or plugin change before merge.", owner: "Tooling (Amara Okafor)", quirks: ["Green on main; a replay diff above 2% of decisions blocks the merge."]}
+  - id: platform-wiki
+    use: builtin/knowledge_base@1
+    title: Agent platform wiki (POLICY.md, runbooks)
+    props:
+      team: tooling
+      card: {purpose: "POLICY.md, the routing runbook, provider price sheets and cache lifetimes with their sources.", owner: "Tooling", quirks: ["Updated with every policy version."]}
+  - id: oncall-chat
+    use: builtin/chat@1
+    title: "#agent-platform-oncall"
+    props:
+      team: tooling
+      card: {purpose: "Where alerts land and engineers report routing problems.", owner: "Tooling on-call"}
+connectors:
+  - {id: sessions-to-plugin, from: pi-sessions.tasks_out, to: route-plugin.tasks_in, kind: query}
+  - {id: plugin-to-anthropic, from: route-plugin.requests_out, to: anthropic.requests_in, kind: query}
+  - {id: anthropic-to-plugin, from: anthropic.responses_out, to: route-plugin.responses_in, kind: query}
+  - {id: plugin-to-sessions, from: route-plugin.results_out, to: pi-sessions.results_in, kind: query}
+  - {id: anthropic-usage, from: anthropic.usage_out, to: cost-meter.usage_in, kind: stream}
+  - {id: harbor-to-plugin, from: harbor-runs.tasks_out, to: route-tuning.tasks_in, kind: query}
+  - {id: tuning-to-providers, from: route-tuning.requests_out, to: tuning-providers.requests_in, kind: query}
+  - {id: providers-to-tuning, from: tuning-providers.responses_out, to: route-tuning.responses_in, kind: query}
+  - {id: tuning-to-harbor, from: route-tuning.results_out, to: harbor-runs.results_in, kind: query}
+  - {id: tuning-usage, from: tuning-providers.usage_out, to: tuning-meter.usage_in, kind: stream}
