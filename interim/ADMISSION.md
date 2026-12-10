@@ -5,7 +5,24 @@ The platform adds the handle prefix `tahirmohammedaman-` to every id; the files 
 without it. Everything was saved with `project_save_package` and checked with `project_scenario_check` over the
 Sim Hours MCP server. Times are the check's `finished_at`, in UTC and East Africa Time (EAT = UTC+3).
 
-## Current versions (scenarios 1.2.x on world 1.1.0, Thursday 10 December 2026)
+## Current versions (scenarios 1.3.0 on world 1.1.0, Thursday 10 December 2026)
+
+Version 1.3 fixes the realism contradictions that the grader's lookups could find, on the unchanged world 1.1.0
+(hash `sha256:707cb988…`). Vendor pages were re-read on 10 December (SOURCES.md [I]–[L]).
+- **C2:** the real Claude API has no account default version. The client sends a dated `anthropic-version`
+  header. So the gateway now follows `latest` and moves from `2026-10-21` (real) to `2026-12-03` (fictional) at 09:00.
+- **C3:** Gemini has no account default either. The change at 15:00 is now Copperline's own adapter moving the
+  upstream from `generateContent` to the Interactions API, which Google recommends for new projects.
+- **C1 and C4:** names and wording follow C2 and C3 (the pin actions and yesterday's fix).
+
+| # | Scenario (version) | Result | Passed at | Check job | Report id | Scenario hash |
+|---|---|---|---|---|---|---|
+| C1 | `payments-review-off-floor` (1.3.0) | **admitted** | 11:07:41 UTC (14:07:41 EAT) | `bb80f526-4911-4099-a8b6-4115c0c8269b` | `01a25fa3-349b-7323-8e20-03e01da0f6db` | `sha256:b3a759a9777155c48ade44ec09191d3b5e8b72e851e41963c60b82fbd75f60ba` |
+| C2 | `budget-alarm-cache-blind` (1.3.0) | **admitted** | 10:54:28 UTC (13:54:28 EAT) | `f8187631-6366-4f94-924c-d6be739b57bc` | `01a25f97-1c49-70b4-a3a6-0d905a670ef3` | `sha256:a01134321052fe6a2bb16b09b31fa80c45f6ec759ec0c8b9fe04c37a3f2e3d5a` |
+| C3 | `tuning-cache-looks-dead` (1.3.0) | **admitted** | 10:58:38 UTC (13:58:38 EAT) | `6cd88186-2975-4dde-af20-4e7473e676bd` | `01a25f9a-ec29-708d-bac1-f857e3917de0` | `sha256:98d7f2ff4ee70539cde79c45dc1751cea72da4e1363ba3ebd7ff42afaddd4bc7` |
+| C4 | `prefix-banner-cache-miss` (1.3.0) | **admitted** | 11:12:45 UTC (14:12:45 EAT) | `2067e85f-2439-4f89-a6fb-a82697003f38` | `01a25fa7-d9fc-7777-85cf-a8f62c2dbffe` | `sha256:15be53acf9408233d9c929c748018831acc61a4eeecc22efc67537eaf75130b9` |
+
+## Previous versions (scenarios 1.2.x on world 1.1.0, Thursday 10 December 2026)
 
 The first submission (06:41 UTC) was graded 60 on realism and 60 on the sealed half. The grader's feedback: realism
 could not be matched to current practice (its lookups found general or unrelated sources), and the trails were

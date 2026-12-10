@@ -1,7 +1,7 @@
 # Sources
 
 Each mechanism used in the Copperline world and its scenarios, the alias the brief uses for its source, and
-whether it is **documented** (a vendor page we read on 2026-12-09), **observed** (our own Pi 1.8.0 runs under
+whether it is **documented** (a vendor page we read on 2026-12-09, or 2026-12-10 for [I]–[L]), **observed** (our own Pi 1.8.0 runs under
 `runs/observations/`), or **fictional** (made up for the story, labelled as such). Full references are at the
 end. Quotes are verbatim.
 
@@ -52,7 +52,10 @@ can read them:
 | Mechanism | Alias | Status |
 |---|---|---|
 | Cached tokens are reported under provider-specific names: `cache_read_input_tokens` (Anthropic), `input_tokens_details.cached_tokens` (OpenAI Responses), `prompt_tokens_details.cached_tokens` (Groq, OpenAI-compatible), `cachedContentTokenCount` (Gemini REST), `total_cached_tokens` (Gemini Interactions API) | Prompt caching prices A and B; Gemini caching; Groq prompt caching | documented [A] [B] [C] [E]. The same provider (Gemini) uses two names on two API surfaces, which is the real-world basis for a rename |
-| An account's default API version moving to v2 on a given morning and renaming the usage fields | none | **fictional**; field names on both sides are real ones from the row above |
+| The Claude API is versioned by a dated `anthropic-version` header (`2023-01-01`, `2023-06-01`, `2026-10-21`); no account default; Anthropic recommends the latest | Claude API versioning | documented [I] |
+| Usage fields `input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, `output_tokens` (the gateway's pre-09:00 lines) | Claude Messages API | documented [J] |
+| Gateway sending `anthropic-version: latest`; version `2026-12-03` (sim "v2") with `input_tokens` as the total and cache reads nested under `input_tokens_details` | none | **fictional** (1.3; replaces 1.2's "account default moved to v2", which the real API does not have) |
+| `copperline-usage` mapping usage into the record and counting a missing field as 0 | none | **fictional** component; the failure pattern (missing field read as 0) is a common real one |
 | A meter that reads an unknown field as 0 overstates cost about 5x on a 90%-cached prefix | Prompt caching prices A | computed: Sonnet 5.5 call $0.128 uncached vs $0.0254 cached |
 | A cold switch costs a full prefix write: Sonnet→Opus $0.3160, Opus→Sonnet $0.1580 | Prompt caching prices A | computed from [A] |
 | Pi 1.8.1 release reporting `cacheWrite1h` separately (decoy, 1.2) | none | **fictional** release; Pi 1.8.0 is the version we pinned and ran |
@@ -67,7 +70,9 @@ can read them:
 | 503 "This model is currently experiencing high demand"; Pi `auto_retry` attempt 1 of 3 succeeded | none | **observed** [O2] (and again in the raw probe) |
 | Groq gpt-oss-20b: no `prompt_tokens_details` field at all on three identical 2,809-token calls 20 s apart; Pi `cacheRead` 0 on every call | Groq prompt caching | **observed** [O1]; docs describe caching [E]: a disagreement, cause unknown |
 | Harbor traffic shape in the scenario (12k input, 80% cached, 600 output, about 4 calls a minute) | none | the world's model of Harbor; the per-call numbers in `ev-pi-usage` and `ev-usage-export` follow it. The switch-test, Groq and 503 evidence use our observed numbers unchanged |
-| The tuning account's unpinned usage export moving from `usageMetadata.cachedContentTokenCount` to `usage.total_cached_tokens` at 15:00, and the account settings page that logs it | Gemini caching | **fictional** switch; both field names are documented [C] (same mechanism family as C2, set on the lane we actually ran) |
+| Interactions API GA and "the recommended interface for all new projects"; `generateContent` legacy but fully supported; "Read interaction.usage.total_cached_tokens instead of response.usage_metadata.cached_content_token_count" | Gemini caching; Gemini Interactions API | documented [C] [K] |
+| Gen AI SDKs choose the API version in code or by `GOOGLE_GENAI_API_VERSION`; no account or project default | Gemini API versions | documented [L] |
+| Copperline's `gemini-adapter` 2.0 (`api_surface: recommended`) moving the tuning gateway's upstream to the Interactions API at 15:00 (CHG-1182) | none | **fictional** (1.3; replaces 1.2's "account default export version"); both field names are documented [C] |
 
 ## C4 `prefix-banner-cache-miss` (plugin-caused, Harbor B ring-0 canary)
 
@@ -80,6 +85,7 @@ can read them:
 | Groq gpt-oss-20b turn failing with "Tool choice is none, but model called a tool", not retried by Pi | none | **observed** [O5]; used as a decoy |
 | Gemini 503 "high demand" retried by Pi (`agent_end {willRetry: true}` → `auto_retry_start`) | none | **observed** [O4] [O5]; used as a decoy |
 | Release 0.5.0 with a routing banner, the canary schedule, Priya's control run, the gateway samples | none | **fictional**; the record fields shown (`system_sha`, `cache_read`, `provider_cached_field`) are the plugin's real record schema |
+| Yesterday's fix (decoy): Harbor B's Gemini upstream pinned to `generateContent` since 08:30 | none | **fictional**; follows C3's 1.3 story |
 | Google Cloud status notice on higher context-cache miss rates for Gemini 3.1 Pro Preview (decoy, 1.2) | none | **fictional** notice |
 | Production impact if shipped: about $70 → $360 an hour | Prompt caching prices A | simulated on the world's production lane (cached share 90% → 0); per call $0.0254 → $0.128 computed from [A] |
 | Harbor B call $0.0048 warm vs $0.0113 cold (12k prompt, 9.6k cached, 600 output); lane about 3.8 → 6.4 cents a minute when ring 0 loses its cache | Gemini pricing | per call computed from [D]; the lane rates simulated on world 1.1.0 (seed 6203) |
@@ -94,6 +100,11 @@ can read them:
 - [F] Groq, "Models", https://console.groq.com/docs/models, accessed 2026-12-09: gpt-oss-120b "$0.33 input $0.71 output"; gpt-oss-20b "$0.17 input $0.36 output".
 - [G] Google, Gemini API rate limits, https://ai.google.dev/gemini-api/docs/rate-limits, accessed 2026-12-09: "Rate limits are applied per project, not per API key."
 - [H] Pi extensions: Pi documentation, https://docs.pi.dev/latest/extensions (with /compaction, /rpc-commands, /cli, /json), accessed 2026-12-09; type definitions in `@earendil-works/pi-coding-agent@1.8.0` (`dist/core/extensions/types.d.ts`: `setModel(model): Promise<boolean>`, `BeforeAgentStartUserEvent.messageType: "user"`, `BeforeAgentStartEventResult.systemPrompt`, `ProviderStreamEvent.data`). Not in the types but observed on the RPC stream: `agent_end {willRetry}` [O5].
+- [I] Claude API versioning: Anthropic, "Versions", https://platform.claude.com/docs/en/api/versioning, accessed 2026-12-10. Versions `2023-01-01`, `2023-06-01` and `2026-10-21` (the latter renamed Admin API fields such as `workspace_id` → `scope.workspace_id` and removed `temperature`, `top_p`, `top_k`). Quote: "Anthropic recommends using the latest API version whenever possible."
+- [J] Claude Messages API: Anthropic, https://platform.claude.com/docs/en/api/messages and errors page https://platform.claude.com/docs/en/api/errors, accessed 2026-12-10. Usage fields `input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, `output_tokens`, `cache_creation.ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`; error 529 `overloaded_error` (C1's decoy).
+- [K] Gemini Interactions API: Google, https://ai.google.dev/gemini-api/docs/interactions-overview (redirects to aistudio.google.com/docs), accessed 2026-12-10. Quotes: "Generally Available and the recommended interface for all new projects"; `generateContent` "legacy" but "fully supported"; usage field `usage.total_input_tokens`.
+- [L] Gemini API versions: Google, https://ai.google.dev/gemini-api/docs/api-versions (redirects to aistudio.google.com/api-reference/api-versions), accessed 2026-12-10. Quote: "Starting with the November 2026 major releases, the Google Gen AI SDKs call v1 unless you set a version"; env var `GOOGLE_GENAI_API_VERSION`.
+- [C] and [H] re-checked 2026-12-10: the caching quotes above are unchanged, and [C] adds "Read interaction.usage.total_cached_tokens instead of response.usage_metadata.cached_content_token_count". Pi: `before_agent_start` may return `systemPrompt`, which "replaces the whole prompt for the run"; `before_provider_request` "can inspect or replace the payload".
 - [O0] Observed: `runs/observations/20261209T145954Z-smoke-groq/` (FINDINGS.md).
 - [O1] Observed: `runs/observations/20261209T150126Z-groq-warm-switch-idle/` incl. `raw-groq/` (FINDINGS.md).
 - [O2] Observed: `runs/observations/20261209T150129Z-gemini-warm-switch-idle/` incl. `raw-gemini/` (FINDINGS.md).
