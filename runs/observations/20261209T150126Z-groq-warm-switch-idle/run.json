@@ -1,0 +1,158 @@
+{
+  "started": "2026-12-09T15:01:27.000+00:00",
+  "pi_version": "1.8.0",
+  "image": "localhost/trp2-pi:1.8.0",
+  "command": [
+    "/var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/container/run-pi.sh",
+    "groq",
+    "1",
+    "/var/home/cyberhelmet/trp/trp2-week1-routed-harness/runs/observations/20261209T150126Z-groq-warm-switch-idle",
+    "--provider",
+    "groq",
+    "--model",
+    "openai/gpt-oss-20b",
+    "--no-session",
+    "-ne",
+    "-nc",
+    "-nt",
+    "--offline",
+    "--append-system-prompt",
+    "/work/prefix.md",
+    "--mode",
+    "rpc",
+    "--thinking",
+    "off"
+  ],
+  "args": {
+    "provider": "groq",
+    "key": 1,
+    "model": "openai/gpt-oss-20b",
+    "alt_model": "openai/gpt-oss-120b",
+    "prefix_tokens": 2500,
+    "steps": "p,p,p,switch:alt,p,switch:main,p,idle:300,p",
+    "name": "groq-warm-switch-idle",
+    "thinking": "off",
+    "min_gap": 30.0
+  },
+  "steps": [
+    "p",
+    "p",
+    "p",
+    "switch:alt",
+    "p",
+    "switch:main",
+    "p",
+    "idle:300",
+    "p"
+  ],
+  "step_log": [
+    {
+      "i": 0,
+      "step": "p",
+      "t_start": "2026-12-09T15:01:27.000+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:01:28.871+00:00"
+    },
+    {
+      "i": 1,
+      "step": "p",
+      "t_start": "2026-12-09T15:01:58.871+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:01:59.432+00:00"
+    },
+    {
+      "i": 2,
+      "step": "p",
+      "t_start": "2026-12-09T15:02:29.432+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:02:30.030+00:00"
+    },
+    {
+      "i": 3,
+      "step": "switch:alt",
+      "t_start": "2026-12-09T15:02:30.030+00:00",
+      "model": "openai/gpt-oss-120b",
+      "response": {
+        "success": true,
+        "error": null
+      },
+      "t_end": "2026-12-09T15:02:30.032+00:00"
+    },
+    {
+      "i": 4,
+      "step": "p",
+      "t_start": "2026-12-09T15:03:00.030+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:03:01.208+00:00"
+    },
+    {
+      "i": 5,
+      "step": "switch:main",
+      "t_start": "2026-12-09T15:03:01.208+00:00",
+      "model": "openai/gpt-oss-20b",
+      "response": {
+        "success": true,
+        "error": null
+      },
+      "t_end": "2026-12-09T15:03:01.209+00:00"
+    },
+    {
+      "i": 6,
+      "step": "p",
+      "t_start": "2026-12-09T15:03:31.208+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:03:31.877+00:00"
+    },
+    {
+      "i": 7,
+      "step": "idle:300",
+      "t_start": "2026-12-09T15:03:31.877+00:00",
+      "slept_s": 300.0,
+      "t_end": "2026-12-09T15:08:31.877+00:00"
+    },
+    {
+      "i": 8,
+      "step": "p",
+      "t_start": "2026-12-09T15:08:31.877+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:08:32.570+00:00"
+    }
+  ],
+  "finished": "2026-12-09T15:08:32.685+00:00"
+}

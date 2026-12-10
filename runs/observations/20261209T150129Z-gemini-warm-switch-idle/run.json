@@ -1,0 +1,158 @@
+{
+  "started": "2026-12-09T15:01:29.165+00:00",
+  "pi_version": "1.8.0",
+  "image": "localhost/trp2-pi:1.8.0",
+  "command": [
+    "/var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/container/run-pi.sh",
+    "gemini",
+    "1",
+    "/var/home/cyberhelmet/trp/trp2-week1-routed-harness/runs/observations/20261209T150129Z-gemini-warm-switch-idle",
+    "--provider",
+    "google",
+    "--model",
+    "gemini-3.8-flash",
+    "--no-session",
+    "-ne",
+    "-nc",
+    "-nt",
+    "--offline",
+    "--append-system-prompt",
+    "/work/prefix.md",
+    "--mode",
+    "rpc",
+    "--thinking",
+    "off"
+  ],
+  "args": {
+    "provider": "gemini",
+    "key": 1,
+    "model": "gemini-3.8-flash",
+    "alt_model": "gemini-3.1-flash-lite",
+    "prefix_tokens": 6000,
+    "steps": "p,p,p,switch:alt,p,switch:main,p,idle:300,p",
+    "name": "gemini-warm-switch-idle",
+    "thinking": "off",
+    "min_gap": 15.0
+  },
+  "steps": [
+    "p",
+    "p",
+    "p",
+    "switch:alt",
+    "p",
+    "switch:main",
+    "p",
+    "idle:300",
+    "p"
+  ],
+  "step_log": [
+    {
+      "i": 0,
+      "step": "p",
+      "t_start": "2026-12-09T15:01:29.165+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:04:48.149+00:00"
+    },
+    {
+      "i": 1,
+      "step": "p",
+      "t_start": "2026-12-09T15:05:03.149+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:06:49.259+00:00"
+    },
+    {
+      "i": 2,
+      "step": "p",
+      "t_start": "2026-12-09T15:07:04.259+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:10:08.761+00:00"
+    },
+    {
+      "i": 3,
+      "step": "switch:alt",
+      "t_start": "2026-12-09T15:10:08.761+00:00",
+      "model": "gemini-3.1-flash-lite",
+      "response": {
+        "success": true,
+        "error": null
+      },
+      "t_end": "2026-12-09T15:10:08.763+00:00"
+    },
+    {
+      "i": 4,
+      "step": "p",
+      "t_start": "2026-12-09T15:10:23.761+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:10:26.172+00:00"
+    },
+    {
+      "i": 5,
+      "step": "switch:main",
+      "t_start": "2026-12-09T15:10:26.172+00:00",
+      "model": "gemini-3.8-flash",
+      "response": {
+        "success": true,
+        "error": null
+      },
+      "t_end": "2026-12-09T15:10:26.174+00:00"
+    },
+    {
+      "i": 6,
+      "step": "p",
+      "t_start": "2026-12-09T15:10:41.172+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:11:44.571+00:00"
+    },
+    {
+      "i": 7,
+      "step": "idle:300",
+      "t_start": "2026-12-09T15:11:44.571+00:00",
+      "slept_s": 300.0,
+      "t_end": "2026-12-09T15:16:44.572+00:00"
+    },
+    {
+      "i": 8,
+      "step": "p",
+      "t_start": "2026-12-09T15:16:44.572+00:00",
+      "response": {
+        "success": true,
+        "data": {
+          "disposition": "started"
+        },
+        "error": null
+      },
+      "t_end": "2026-12-09T15:18:16.369+00:00"
+    }
+  ],
+  "finished": "2026-12-09T15:18:16.534+00:00"
+}

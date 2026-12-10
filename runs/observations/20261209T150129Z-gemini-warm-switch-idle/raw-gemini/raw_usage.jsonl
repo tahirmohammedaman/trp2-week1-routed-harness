@@ -1,0 +1,3 @@
+{"t":"2026-12-09T15:21:36.882Z","i":1,"http":"200","usage":{"promptTokenCount":7275,"candidatesTokenCount":3,"totalTokenCount":7335,"promptTokensDetails":[{"modality":"TEXT","tokenCount":7275}],"thoughtsTokenCount":57,"serviceTier":"standard"}}
+{"t":"2026-12-09T15:22:00.144Z","i":2,"http":"503","usage":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}
+{"t":"2026-12-09T15:22:22.701Z","i":3,"http":"200","usage":{"promptTokenCount":7275,"candidatesTokenCount":3,"totalTokenCount":7335,"promptTokensDetails":[{"modality":"TEXT","tokenCount":7275}],"thoughtsTokenCount":57,"serviceTier":"standard"}}
