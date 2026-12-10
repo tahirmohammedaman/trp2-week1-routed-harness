@@ -1,8 +1,10 @@
 # SEALED. C2: provider-caused. Mechanism: provider-reported usage is the routing plugin's and the
 # meter's only view of the cache (brief requirement on stay-vs-switch from cached/uncached usage).
-# At 09:00 the provider account's default API version moves to v2, which renames the usage fields;
-# the meter and the plugin read the v1 names, see 0 cached tokens and price every prefix at the full
-# input rate. The bill is unchanged. Failure mode: renamed-field-read-as-zero.
+# At 09:00 the gateway (anthropic-version "latest") starts sending the new dated version 2026-12-03
+# (sim "v2", FICTIONAL), whose usage block reports input_tokens as the total and nests the cache counts
+# under input_tokens_details. copperline-usage still reads cache_read_input_tokens (the documented
+# 2026-10-21 field), finds none, records 0 cached and the full 60k as input, so the meter and the plugin
+# price every prefix at the full input rate. The bill is unchanged. Failure mode: renamed-field-read-as-zero.
 faults:
   - id: flt-9b3e
     target: anthropic
@@ -23,7 +25,7 @@ answer_key:
       evidence_ids: [ev-cost, ev-runners]
     - id: m-2
       description: >-
-        The cache is not broken: the meter's cached share and the decision records' cache_read_tokens drop
+        The cache is not broken: the meter's cached share and the decision records' cached_tokens drop
         from 54,000 of 60,000 to 0 at exactly 09:00, and /route now prices every call as cold ($0.128
         Sonnet, $0.256 Opus instead of $0.0254 and $0.0508; hits cost 0.05x input on Opus/Sonnet 5.5 per
         Prompt caching prices A, wiki kb-src-provider-caching), yet nothing in the prompts changed. Plugin 0.3.2 is
@@ -31,18 +33,17 @@ answer_key:
       evidence_ids: [ev-decisions, ev-cost]
     - id: m-3
       description: >-
-        The provider still reports the cached tokens, under a new name: response bodies after 09:00 carry
-        input_tokens / output_tokens / cache_read_tokens instead of prompt_tokens / completion_tokens /
-        cached_tokens, and the provider status shows api v2. (Real vendors already name the field differently:
-        cache_read_input_tokens at Anthropic, input_tokens_details.cached_tokens at OpenAI, cachedContentTokenCount at
-        Gemini; the v2 rename itself is fictional.) Pi 1.8.1's usage change is not it: production runs Pi 1.8.0
-        pinned (deploy log). Needs m-2.
+        The provider still reports the cache reads, in a new shape: bodies before 09:00 carry the documented
+        input_tokens 6000 + cache_read_input_tokens 54000; after 09:00 input_tokens is 60000 and the 54000 sits
+        under input_tokens_details.cache_read_tokens, a field copperline-usage does not read (Amara), and the
+        status panel shows api v2 (= 2026-12-03, fictional). Pi 1.8.1's usage change is not it: production runs
+        Pi 1.8.0 pinned (deploy log). Needs m-2.
       evidence_ids: [ev-gateway-sample, ev-anthropic-status]
     - id: m-4
       description: >-
-        The cause is the account default moving to API v2 at 09:00 (vendor notice 08:52); Copperline sends no
-        version header (Jonas). Plugin 0.3.2 (08:40) and the Harbor runs (09:05, separate free-tier meter) are not
-        involved. Needs m-3.
+        The cause is the anthropic-version the gateway sends: its config says latest (Jonas), so at 09:00 it moved
+        from 2026-10-21 to 2026-12-03 (vendor notice 08:52). Pinning 2026-10-21 restores the usage shape. Plugin
+        0.3.2 (08:40) and the Harbor runs (09:05, separate free-tier meter) are not involved. Needs m-3.
       evidence_ids: [ev-vendor-notices, ev-plugin-deploy]
   diagnostic_evidence_ids: [ev-cost, ev-gateway-sample]
   decoy_evidence_ids: [ev-harbor-note, ev-plugin-deploy, ev-pi-release]

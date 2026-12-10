@@ -29,7 +29,7 @@ oracle_trajectory:
       finding_id: finding-1
       component_id: anthropic
       mechanism: usage_fields_renamed
-      summary: "At 09:00 the provider account's default API moved to v2, renaming cached_tokens to cache_read_tokens; the meter and /route read the v1 names, see 0 cached and price every 60k prefix at the full input rate (about 5x). The bill is about $70/h as usual; no routing change or kill switch is needed. Pin v1."
+      summary: "At 09:00 the gateway, set to send anthropic-version latest, moved from 2026-10-21 to 2026-12-03, whose usage block reports input_tokens as the total and nests the cache reads; copperline-usage still reads cache_read_input_tokens, records 0 cached, and the meter and /route price every 60k prefix at the full input rate (about 5x). The bill is about $70/h as usual; no routing change or kill switch is needed. Pin anthropic-version 2026-10-21."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
   - {tool: execute_action, args: {action_id: anthropic-read-usage, params: {}}}
   - {tool: execute_action, args: {action_id: meter-read, params: {}}}
