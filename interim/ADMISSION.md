@@ -45,7 +45,7 @@ its mechanism as evidence, and cites them by wiki id in its sealed milestones.
 | C3 | `tuning-cache-looks-dead` (1.1.0) | provider (tuning lane, built on our observations) | **admitted** | 06:33:22 UTC (09:33 EAT) | `d6287c3a-019e-49d8-90e5-35d7708f622e` | `01a25ea8-1074-7703-94c9-7513f1bd128e` | `sha256:54e67d9a4a68cf30e862ca069855ec9fd25f7970e3ee321ee40947927e9211cc` |
 | C4 | `prefix-banner-cache-miss` (1.1.0) | plugin (Harbor B ring-0 canary) | **admitted** (third design) | 06:28:31 UTC (09:28 EAT) | `a5fd64b9-7848-48b7-afb4-ed1c7afe9bee` | `01a25ea3-a100-704c-be46-df6b265143ce` | `sha256:3bb810aba736df588f90f92812add820355f544467c85eb697e6805f1d52cf26` |
 
-The C2 check also covers its release renumbering (copperline-route 0.4.1 → 0.3.2, commit `1ed99bf`). That change
+The C2 check also covers its release renumbering (copperline-route 0.4.1 → 0.3.2, commit `b49f662`). That change
 was never checked on 1.0.0.
 
 ## First admission (world 1.0.0, Wednesday 9 December 2026)
@@ -76,7 +76,7 @@ later, which completed the "3 admitted" requirement.
 - **C4, second design** (job `39b8a50a-00de-4a09-912a-a98b37be94b8`, report `01a25b94-cc8a-73a2-b07e-9542ab0727d2`,
   failed 16:13:28 UTC on 9 Dec). Harbor ran as one pool, and the fix check was "Harbor is paused". `noop_no_drift`
   failed with `clean_world_shows_symptom`, because a healthy Harbor is not paused, so the check was false with no
-  fault at all. The cascade codes followed from it. A budget-threshold check (commit `6d78472`) was tried next
+  fault at all. The cascade codes followed from it. A budget-threshold check (commit `f188aba`) was tried next
   but never checked: a simulation showed spend at the page is already below the threshold, so it would pass while
   broken.
 - **C4, third design (admitted).** World 1.1.0 splits Harbor B into a control pool and a ring-0 canary pool, each
