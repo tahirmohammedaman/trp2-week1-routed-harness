@@ -12,7 +12,10 @@ At the start of every session, read `.internal/WORKLOG.md` (gitignored), then ch
 - Commit as you go: small, focused commits, one logical change each.
 - Conventional Commits: `type(scope): summary` with types feat, fix, docs, test, build, refactor,
   chore. Scopes used so far: plugin, world, scenarios, interim, observations.
-- Plain human wording. No AI attribution of any kind (no Co-Authored-By, no session links).
+- Plain human wording, with due AI attribution (TRP exception to the global rule, Tahir 10 Dec 2026):
+  end each commit with the attribution lines Claude Code provides (the `Claude-Session:` link), or
+  `Co-Authored-By: Claude <noreply@anthropic.com>` if none is provided. On 10 Dec all earlier commits
+  were rewritten to carry that trailer (dates kept; the old history is on branch `backup/pre-attribution`).
 - Before each commit, scan for key patterns (`AIza`, `gsk_`, `sk-`) and confirm that `SETUP.md`,
   `NOTES.local.md`, `.internal/` and `runs/observations/*/agent/auth.json` are still ignored.
 - Never push, never call `project_submit`, never submit on tenx, never post on Slack. Tahir does those.

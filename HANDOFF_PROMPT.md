@@ -115,7 +115,7 @@ the specs and the live platform, and any open questions. **Ask before building.*
      anywhere on my behalf.
    - **Commit as you go** (my standing approval): small, focused commits in Conventional Commits
      style (`feat(plugin): …`, `fix(scenarios): …`, `docs(interim): …`, `test(observations): …`,
-     `chore: …`), one logical change each, plain human wording, no AI attribution lines. Scan for
+     `chore: …`), one logical change each, plain human wording, with due AI attribution (see CLAUDE.md). Scan for
      secrets before each commit. Pushing stays mine.
    - Tell me exactly what to click or run, and what data to paste back to you (for example the debrief
      scores, admission results with dates, or usage numbers from a Pi run).
