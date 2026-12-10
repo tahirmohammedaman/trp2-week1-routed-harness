@@ -17,6 +17,7 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-gateway-sample}}
   - {tool: read_evidence, args: {evidence_id: ev-anthropic-status}}
   - {tool: read_evidence, args: {evidence_id: ev-vendor-notices}}
+  - {tool: ask_person, args: {persona_id: jonas, question: "Which anthropic-version header do we send?"}}
   - {tool: ask_person, args: {persona_id: amara, question: "What does the usage parser do with a field name it does not know?"}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cost}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-runners}}

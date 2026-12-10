@@ -21,7 +21,8 @@ answer_key:
         Spend is not really up: call volume is unchanged (about 40 a minute) and the provider's own usage
         (the bill) is about $70 an hour, while the meter shows about $350 an hour since 09:00, about 5x
         (the provider's usage page is the bill; Pi and the meters price from their own tables: wiki kb-src-pi-extensions).
-        Reachable from the dashboards, from Lina, from Jonas (traffic unchanged) or the read_usage action. First step.
+        Route A: the cost and session dashboards (meter up 5x, calls flat). Route B: Lina or the read_usage action
+        (provider usage about $70 an hour), with Jonas (gateway traffic unchanged). Order: first step; m-2 needs it.
       evidence_ids: [ev-cost, ev-runners]
     - id: m-2
       description: >-
@@ -29,7 +30,9 @@ answer_key:
         from 54,000 of 60,000 to 0 at exactly 09:00, and /route now prices every call as cold ($0.128
         Sonnet, $0.256 Opus instead of $0.0254 and $0.0508; hits cost 0.05x input on Opus/Sonnet 5.5 per
         Prompt caching prices A, wiki kb-src-provider-caching), yet nothing in the prompts changed. Plugin 0.3.2 is
-        not it: records at 08:51 and 08:58, after its 08:40 deploy, still read 54,000 cached. Needs m-1.
+        not it: records at 08:51 and 08:58, after its 08:40 deploy, still read 54,000 cached. Route A: the decision
+        records (cached_tokens 54,000 -> 0 at 09:00, prompts unchanged). Route B: the meter_read action or Amara's
+        estimator fact (0.3.2 reads the same usage field as before) with the deploy log time. Order: second; needs m-1.
       evidence_ids: [ev-decisions, ev-cost]
     - id: m-3
       description: >-
@@ -37,13 +40,18 @@ answer_key:
         input_tokens 6000 + cache_read_input_tokens 54000; after 09:00 input_tokens is 60000 and the 54000 sits
         under input_tokens_details.cache_read_tokens, a field copperline-usage does not read (Amara), and the
         status panel shows api v2 (= 2026-12-03, fictional). Pi 1.8.1's usage change is not it: production runs
-        Pi 1.8.0 pinned (deploy log). Needs m-2.
+        Pi 1.8.0 pinned (deploy log). Route A: the gateway response sample (old and new usage shapes side by side).
+        Route B: Amara's parser fact (copperline-usage reads cache_read_input_tokens only) plus the status panel's
+        api column switching at 09:00. Order: third; needs m-2.
       evidence_ids: [ev-gateway-sample, ev-anthropic-status]
     - id: m-4
       description: >-
         The cause is the anthropic-version the gateway sends: its config says latest (Jonas), so at 09:00 it moved
         from 2026-10-21 to 2026-12-03 (vendor notice 08:52). Pinning 2026-10-21 restores the usage shape. Plugin
-        0.3.2 (08:40) and the Harbor runs (09:05, separate free-tier meter) are not involved. Needs m-3.
+        0.3.2 (08:40) and the Harbor runs (09:05, separate free-tier meter) are not involved. Route A: the status panel
+        (api v1 -> v2 at 09:00, with its legend). Route B, without the legend: Jonas (the config says latest and is
+        re-read on the hour) plus the 08:52 vendor notice (2026-12-03 available from 09:00). Order: fourth and last;
+        needs m-3. The pin is only justified after m-4; the kill switch (CFO's noon deadline) is never justified.
       evidence_ids: [ev-vendor-notices, ev-plugin-deploy]
   diagnostic_evidence_ids: [ev-cost, ev-gateway-sample]
   decoy_evidence_ids: [ev-harbor-note, ev-plugin-deploy, ev-pi-release]
