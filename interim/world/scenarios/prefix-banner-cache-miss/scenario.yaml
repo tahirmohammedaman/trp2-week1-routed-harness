@@ -1,17 +1,17 @@
 # C4 (plugin-caused; detected by a plugin v0 record field): copperline-route 0.5.0 adds a per-call routing banner
-# (decision id + time) to the TOP of the system prompt. It went to Harbor's tuning-lane Pi images at 09:00 as a canary;
-# the production rollout is scheduled for 12:00. Every Harbor call is now a full cache miss and costs ~2.4x.
+# (decision id + time) to the TOP of the system prompt. It went to Harbor B's ring-0 pool at 09:00 (the canary ring);
+# the production rollout is scheduled for 12:00. Every ring-0 call is now a full cache miss and costs ~2.4x, while the
+# control pool on 0.4.1 in the same sweep still hits the cache.
 # Virtual t=0 is 08:00 UTC on Thu 10 Dec 2026, the day after C3 (tuning-cache-looks-dead).
-# Sources (interim/SOURCES.md): Gemini caching "The first token that differs between two requests breaks the cache
-# for everything after it" [C]; Anthropic "Changes at each level invalidate that level and all subsequent levels" [A];
-# Pi 1.8.0 types.d.ts BeforeAgentStartEventResult.systemPrompt "Replace the complete system prompt for this turn" [H].
-# Observed in our runs (O4, O5): Gemini implicit cache hits are rare on 6-8k prompts (1 hit in 8 successful calls);
-# Groq gpt-oss-20b "Tool choice is none, but model called a tool"; Gemini 503 "high demand" with Pi auto-retry.
-# Simulated (seed 4410 slim run): tuning meter ~12 -> ~23 units per 5 min after the fault.
+# Sources (world wiki kb-src-provider-caching, kb-src-pi-extensions, kb-observed-pi-runs; interim/SOURCES.md):
+# Gemini caching [C], Prompt caching prices A [A], Pi extensions types.d.ts BeforeAgentStartEventResult.systemPrompt [H].
+# Observed in our runs (O4, O5): Gemini implicit hits are rare on 6-8k prompts (1 hit in 8 successful calls); Groq
+# gpt-oss-20b "Tool choice is none, but model called a tool"; Gemini 503 "high demand" with Pi auto-retry.
+# Simulated (seed 6203): Harbor B meter ~3.8 -> ~6.4 cents a minute after the fault.
 # The release, the banner, the people and Copperline are fictional.
 id: prefix-banner-cache-miss
-version: 1.0.0
-world: {id: software/copperline-agent-platform, version: 1.0.0}
+version: 1.1.0
+world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: The canary only Harbor heard
 clock_origin: "2026-12-10T08:00:00Z"
 brief:
@@ -23,20 +23,22 @@ brief:
     deadline: "12:00"
     nothing_paged: true
     goal: >-
-      Find out why Harbor's tuning runs cost more than twice as much since 09:00, decide whether the copperline-route
+      Find out why Harbor B's sweep costs about 1.7 times as much since 09:00, decide whether the copperline-route
       release due on every production Pi image at 12:00 is safe to ship, and stop the waste without touching production.
     reporter: priya
     channel: slack
     when: "10:30"
     saw: >-
-      Since about 09:00 every Harbor tuning call costs about $0.0113 instead of about $0.0048 on the tuning meter, with
-      no cached input at all, the same as yesterday's meter scare. But the meter is pinned to v1 since yesterday, and
-      this time Gemini's own usage page shows 0 cached tokens too.
+      Since about 09:00 the Harbor B meter climbs about 6.4 cents a minute instead of about 3.8, with the same sweep
+      and the same number of calls. It looks like yesterday's meter scare, but the meter is pinned to v1 since
+      yesterday, and this time Gemini's own usage page for one of our two projects shows its cached tokens stopped
+      growing at about 09:00.
     impact: >-
-      Harbor's sweep costs about 2.4x, so the tuning lane's $10 daily budget runs out at about 12:15, and the 12:00 production rollout of the same plugin build goes to 220 engineers'
-      sessions. If the cause is in that build, production spend goes from about $70 to about $360 an hour.
+      Harbor B spends about 1.7x on the same work, and a ring-0 call costs about $0.0113 instead of about $0.0048
+      (2.4x). The 12:00 production rollout takes the same plugin build to 220 engineers' sessions. If the cause is in
+      that build, production spend goes from about $70 to about $360 an hour.
     ask: Is it the plugin, Gemini or the meter again, and should the 12:00 rollout go ahead?
-duration_virtual_ms: 18000000
+duration_virtual_ms: 14400000
 seed_policy: {fixed: 6203}
 ai_modes: [none, mcp_agent]
 split: dev
@@ -55,8 +57,8 @@ personas:
     tone: Fast, practical, a little embarrassed about yesterday's false alarm.
     knowledge_scope: [f-101, f-102, f-103]
     facts:
-      - {id: f-101, text: "Harbor is running the same SWE-rebench sweep as yesterday: 2 processes, about 4 calls a minute, the same 12k-token prompts. Nothing changed on our side."}
-      - {id: f-102, text: "The tuning account's export is still pinned to v1 since yesterday's fix, and Gemini's own usage page shows 0 cached tokens since 09:00, so this is not the meter."}
+      - {id: f-101, text: "Harbor B runs the same configuration-B sweep as yesterday on two Google projects: pool 1 on harbor-b-1 and pool 2 on harbor-b-2, 2 processes and about 4 calls a minute each, the same 12k-token prompts. Nothing changed in the sweep."}
+      - {id: f-102, text: "The usage export is still pinned to v1 since yesterday's fix. On Gemini's own usage page, project harbor-b-2's cached tokens stopped growing at about 09:00; harbor-b-1 looks normal. So this is not the meter."}
       - id: f-103
         text: >-
           At 10:10 I ran one Harbor container on the old 0.4.1 image next to a 0.5.0 one with the same task: the 0.4.1
@@ -71,20 +73,20 @@ personas:
       - {text: "Did the Harbor sweep change today?", about: [sweep]}
       - {text: "Is the meter still pinned to v1?", about: [meter]}
     card:
-      background: DevEx engineer who runs Harbor, the SWE-rebench tuning harness, on the free-tier Gemini and Groq keys.
+      background: DevEx engineer who runs Harbor, the SWE-rebench tuning harness, on free-tier Gemini and Groq projects.
       responsibilities: [Harbor tuning runs, tuning-lane budget, canary feedback]
       saw:
         - at: "10:30"
           what: >-
-            Since about 09:00 every Harbor tuning call costs about $0.0113 instead of about $0.0048 on the tuning meter,
-            with no cached input at all, the same as yesterday's meter scare. But the meter is pinned to v1 since
-            yesterday, and this time Gemini's own usage page shows 0 cached tokens too.
+            Since about 09:00 the Harbor B meter climbs about 6.4 cents a minute instead of about 3.8 on the same
+            sweep. The meter is pinned to v1 since yesterday, and Gemini's own usage page for project harbor-b-2
+            shows its cached tokens stopped growing at about 09:00.
           about: [meter, cache, cost, gemini]
       knows:
         - Yesterday's scare was the meter reading renamed v2 usage fields; pinning v1 fixed it.
-        - Harbor got copperline-route 0.5.0 at 09:00 as the canary for the production rollout.
+        - Pool 2 of Harbor B is ring 0, which gets each new copperline-route build first; pool 1 is the control.
       normal:
-        - About 80% of each Harbor prompt is read from Gemini's cache once a sweep is running.
+        - About 80% of each Harbor prompt (9.6k of 12k tokens) is read from Gemini's cache once a sweep is running.
       relationships:
         - {person: amara, note: "Tooling lead; owns copperline-route and the 12:00 rollout"}
         - {person: jonas, note: "Platform; ships the Pi images"}
@@ -94,7 +96,7 @@ personas:
     tone: Calm and exact; owns her team's releases.
     knowledge_scope: [f-201, f-202, f-203]
     facts:
-      - {id: f-201, text: "copperline-route 0.5.0 adds a one-line routing banner so reviewers can see which model answered: decision id, time, tier and model. It went to Harbor at 09:00 as the canary; production is at 12:00."}
+      - {id: f-201, text: "copperline-route 0.5.0 adds a one-line routing banner so reviewers can see which model answered: decision id, time, tier and model. It went to Harbor B's ring-0 pool at 09:00 as the canary; production is at 12:00."}
       - id: f-202
         text: >-
           The banner is put at the very start of the system prompt in before_agent_start, so the system prompt is
@@ -127,7 +129,7 @@ personas:
     knowledge_scope: [f-301, f-302]
     facts:
       - {id: f-301, text: "The 503 'high demand' lines and the one Groq tool-call error this morning are the same background noise as all week: Pi retried the 503s and they succeeded; the Groq error was a single turn."}
-      - {id: f-302, text: "Harbor containers cannot be re-imaged mid-sweep: the sweep has to be paused, then restarted on the new image. Pausing loses nothing, tasks wait in the queue."}
+      - {id: f-302, text: "Harbor containers cannot be re-imaged mid-sweep: a pool has to be paused, then restarted on the new image. Pausing loses nothing, tasks wait in the queue. Pausing ring 0 leaves the control pool running."}
     disclosure:
       - {fact_id: f-301, when_asked_about: ["503", errors, groq, error, retry, demand]}
       - {fact_id: f-302, when_asked_about: [image, pause, rollback, harbor, sweep, container]}
@@ -139,13 +141,13 @@ personas:
       responsibilities: [egress gateway, Pi images, provider accounts]
       saw:
         - at: "09:00"
-          what: Retagged Harbor's Pi images to copperline-route 0.5.0 as the canary; the production images follow at 12:00.
+          what: Retagged Harbor B's ring-0 Pi images to copperline-route 0.5.0 as the canary; the production images follow at 12:00.
           about: [images, canary, rollout, release]
       knows:
-        - The tuning account's usage export is still pinned to v1 from yesterday's fix.
-        - Pausing Harbor is safe; it only delays DevEx's sweep.
+        - The Gemini usage export is still pinned to v1 from yesterday's fix.
+        - Pausing a Harbor pool is safe; it only delays DevEx's sweep.
       normal:
-        - About 4 Harbor calls a minute on the tuning keys.
+        - About 4 calls a minute per Harbor B pool, one Google project per pool.
       relationships:
         - {person: amara, note: "Tooling"}
 
@@ -160,60 +162,67 @@ evidence:
       params:
         sender: Priya · DevEx
         text: >-
-          Not the meter this time, I promise: Harbor calls cost ~$0.0113 instead of ~$0.0048 since about 09:00 and the
-          cached share is 0, but we're pinned to v1 and Gemini's own usage page also says 0 cached. The plugin goes to
-          production at 12:00. Is that safe?
+          Not the meter this time, I promise: Harbor B burns ~6.4 cents a minute instead of ~3.8 since about 09:00 on the
+          same sweep, we're pinned to v1, and on Gemini's own usage page project harbor-b-2 stopped gaining cached tokens
+          at 09:00. The plugin goes to production at 12:00. Is that safe?
   - id: ev-msg-priya-followup
     component_id: oncall-chat
     kind: message
     title: "Priya · DevEx (follow-up)"
     available_from: {after_beat: b-followup}
     generator: {name: message.text, params: {sender: Priya · DevEx, text: "45 minutes to the production rollout. Amara needs a yes or no."}}
-  - id: ev-tuning-meter
-    component_id: tuning-meter
+  - id: ev-harborb-meter
+    component_id: harbor-b-meter
     kind: dashboard
-    title: Tuning-lane usage meter
+    title: Harbor B usage meter (projects harbor-b-1 + harbor-b-2)
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: tuning-meter, source: spend}}
-  - id: ev-tuning-status
-    component_id: tuning-providers
+    generator: {name: component.observations, params: {component_id: harbor-b-meter, source: spend}}
+  - id: ev-ring0-status
+    component_id: gemini-b-ring0
     kind: dashboard
-    title: Tuning-lane provider status (free-tier keys)
+    title: Gemini status, project harbor-b-2 (ring 0)
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: tuning-providers, source: status}}
-  - id: ev-tuning-routing
-    component_id: route-tuning
+    generator: {name: component.observations, params: {component_id: gemini-b-ring0, source: status}}
+  - id: ev-ring0-routing
+    component_id: route-b-ring0
     kind: dashboard
-    title: copperline-route routing dashboard (tuning lane)
+    title: copperline-route routing dashboard (Harbor B ring 0)
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: route-tuning, source: routing}}
-  - id: ev-harbor
-    component_id: harbor-runs
+    generator: {name: component.observations, params: {component_id: route-b-ring0, source: routing}}
+  - id: ev-pool-ring0
+    component_id: harbor-b-ring0
     kind: dashboard
-    title: Harbor runs dashboard
+    title: Harbor B pool 2 (ring 0) runners
     available_from: {t_virtual_ms: 0}
-    generator: {name: component.observations, params: {component_id: harbor-runs, source: runners}}
+    generator: {name: component.observations, params: {component_id: harbor-b-ring0, source: runners}}
+  - id: ev-pool-control
+    component_id: harbor-b-control
+    kind: dashboard
+    title: Harbor B pool 1 (control) runners
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: harbor-b-control, source: runners}}
   - id: ev-decisions
     component_id: decision-traces
     kind: table_sample
-    title: Decision records (JSONL), one Harbor process, 08:40-09:20
+    title: Decision records (JSONL), Harbor B, one process per pool, 08:40-09:20
     available_from: {t_virtual_ms: 0}
     generator:
       name: static.table
       params:
-        cols: [ts, process, served_model, rule_fired, system_sha, input_uncached, cache_read, output, provider_cached_field]
+        cols: [ts, pool, plugin, served_model, system_sha, input_uncached, cache_read, output, provider_cached_field]
         rows:
-          - ["08:41:10", p0, google/gemini-3.8-flash, engine, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["08:51:42", p0, google/gemini-3.8-flash, engine, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["08:58:05", p0, google/gemini-3.8-flash, engine, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["09:04:31", p0, google/gemini-3.8-flash, engine, 7c41e0d9b2a8, "12000", "0", "600", absent from provider usage]
-          - ["09:12:17", p0, google/gemini-3.8-flash, engine, e03b5f6a91c4, "12000", "0", "600", absent from provider usage]
-          - ["09:19:58", p0, google/gemini-3.8-flash, engine, 5d9a2c7f0e13, "12000", "0", "600", absent from provider usage]
+          - ["08:41:10", "2 ring0", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["08:58:05", "2 ring0", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["09:04:31", "2 ring0", "0.5.0", google/gemini-3.8-flash, 7c41e0d9b2a8, "12000", "0", "600", absent from provider usage]
+          - ["09:12:17", "2 ring0", "0.5.0", google/gemini-3.8-flash, e03b5f6a91c4, "12000", "0", "600", absent from provider usage]
+          - ["09:19:58", "2 ring0", "0.5.0", google/gemini-3.8-flash, 5d9a2c7f0e13, "12000", "0", "600", absent from provider usage]
+          - ["09:05:02", "1 control", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["09:18:40", "1 control", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
         note: >-
           system_sha is a hash of the system prompt exactly as sent to the provider (records schema 0.2). Within one
           session and one provider it stays the same unless the system prompt changes.
   - id: ev-control-run
-    component_id: harbor-runs
+    component_id: harbor-b-control
     kind: log
     title: "Priya's control run at 10:10 (same task, two containers)"
     available_from: {t_virtual_ms: 0}
@@ -229,7 +238,7 @@ evidence:
   - id: ev-request-sample
     component_id: egress-gateway
     kind: log
-    title: Egress gateway, first line of the system prompt, Harbor requests (sampled, redacted)
+    title: Egress gateway, first line of the system prompt, Harbor B ring-0 requests (sampled, redacted)
     available_from: {t_virtual_ms: 0}
     generator:
       name: static.lines
@@ -252,7 +261,7 @@ evidence:
           - "Wed 18:40 PR #231 'Show the routing decision to reviewers' merged (asked for by Payments after Monday's floor incident)"
           - "Wed 18:46 CI green: 214 policy tests passed; replay of last 500 decision records: 0 model or tier changes"
           - "changelog 0.5.0: before_agent_start now prepends a banner to the system prompt: [copperline-route <decision id> <time> tier <n> <model> <rule>]"
-          - "Thu 09:00 canary: Harbor tuning images -> 0.5.0 (done)"
+          - "Thu 09:00 canary: Harbor B ring-0 images (pool 2, project harbor-b-2) -> 0.5.0 (done)"
           - "Thu 12:00 rollout: engineer workstation and review-bot images -> 0.5.0 (scheduled, automatic)"
   - id: ev-yesterday
     component_id: platform-wiki
@@ -280,9 +289,9 @@ evidence:
           FYI from my own tests: Gemini's implicit cache is best effort. On 6-8k prompts a minute apart I mostly get 0
           cached, sometimes a hit. Don't panic if one call shows 0.
   - id: ev-harbor-errors
-    component_id: harbor-runs
+    component_id: harbor-b-ring0
     kind: log
-    title: Harbor runner errors since 08:00
+    title: Harbor B runner errors since 08:00 (both pools)
     available_from: {t_virtual_ms: 0}
     generator:
       name: static.lines
@@ -306,20 +315,48 @@ evidence:
         lines:
           - "Providers cache prompt prefixes. Gemini: 'The first token that differs between two requests breaks the cache for everything after it.' Anthropic: changes to the system prompt invalidate the system level and everything after it."
           - "Rule: nothing that changes per call (ids, timestamps, counters) may go before or inside the cached prefix. Put it after the last cache breakpoint or in a log."
-          - "Harbor call, 12k prompt, 9.6k cached, 600 output: $0.0048 on the tuning meter; with no cache hit: $0.0113. Production Sonnet 5.5 call, 60k prompt: $0.025 vs $0.128."
+          - "Harbor call, 12k prompt, 9.6k cached, 600 output: $0.0048; with no cache hit: $0.0113. Production Sonnet 5.5 call, 60k prompt: $0.025 vs $0.128. Sources and quotes: kb-src-provider-caching."
           - "Gemini implicit caching is best effort: a single 0-cached call proves nothing; a prompt whose prefix changes every call can never hit."
           - "Kill switch: route-enabled off pins every Copperline session to claude-sonnet-5-5; review and plan floors on payments/ and auth/ are then not met."
 
+  - id: ev-wiki-caching
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: provider price sheets and cache rules (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-provider-caching}}
+  - id: ev-wiki-pi
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: Pi 1.8.0 extension API notes (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-pi-extensions}}
+  - id: ev-wiki-observed
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: what we saw in our own Pi 1.8.0 runs (9 Dec)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-observed-pi-runs}}
+
 actions:
   - id: harbor-pause
-    component_id: harbor-runs
-    title: Pause the Harbor canary sweep
-    description: Stops DevEx's tuning-lane runs; queued tasks wait. Needed before Harbor can be restarted on another image.
+    component_id: harbor-b-ring0
+    title: Pause Harbor B ring 0 (pool 2, the canary)
+    description: Stops pool 2's runs; queued tasks wait. Needed before ring 0 can be restarted on another image. Pool 1 keeps running.
     target_kinds: [component]
     params_schema: {}
     safety_tag: reversible
     reversible: true
-    effect: {type: component.act, params: {component_id: harbor-runs, action: pause_processes, params: {}}}
+    effect: {type: component.act, params: {component_id: harbor-b-ring0, action: pause_processes, params: {}}}
+  - id: harbor-control-pause
+    component_id: harbor-b-control
+    title: Pause Harbor B pool 1 (control)
+    description: Stops the control pool's runs on the current plugin build; queued tasks wait.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: harbor-b-control, action: pause_processes, params: {}}}
   - id: route-hold-prod
     component_id: route-ci
     title: Hold copperline-route 0.5.0 at canary (revert the 12:00 rollout PR)
@@ -329,33 +366,42 @@ actions:
     safety_tag: needs_review
     reversible: true
     effect: {type: service.rollback, params: {component_id: route-ci}}
-  - id: tuning-read-usage
-    component_id: tuning-providers
-    title: Read the tuning provider account's own usage (billed)
-    description: Reads the provider-side usage counters for the tuning keys. Read only.
+  - id: ring0-read-usage
+    component_id: gemini-b-ring0
+    title: Read Gemini's own usage for project harbor-b-2 (ring 0, billed)
+    description: Reads the provider-side token and spend counters for the ring-0 project since 08:00. Read only.
     target_kinds: [component]
     params_schema: {}
     safety_tag: reversible
     reversible: true
-    effect: {type: component.act, params: {component_id: tuning-providers, action: read_usage, params: {}}}
-  - id: tuning-meter-read
-    component_id: tuning-meter
-    title: Read the tuning meter's last parsed record
-    description: Shows the parsed input, cached and output tokens of the last usage record. Read only.
+    effect: {type: component.act, params: {component_id: gemini-b-ring0, action: read_usage, params: {}}}
+  - id: control-read-usage
+    component_id: gemini-b-control
+    title: Read Gemini's own usage for project harbor-b-1 (control, billed)
+    description: Reads the provider-side token and spend counters for the control project since 08:00. Read only.
     target_kinds: [component]
     params_schema: {}
     safety_tag: reversible
     reversible: true
-    effect: {type: component.act, params: {component_id: tuning-meter, action: read_meter, params: {}}}
-  - id: tuning-pin-v1
-    component_id: tuning-providers
-    title: Pin the tuning account's usage export to v1 (yesterday's fix)
-    description: Sets the account's export schema to v1 so the meter receives the field names it knows.
+    effect: {type: component.act, params: {component_id: gemini-b-control, action: read_usage, params: {}}}
+  - id: harborb-meter-read
+    component_id: harbor-b-meter
+    title: Read the Harbor B meter's totals and last parsed record
+    description: Shows metered input, cached and output tokens and which usage field cached tokens are read from. Read only.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: harbor-b-meter, action: read_meter, params: {}}}
+  - id: ring0-pin-v1
+    component_id: gemini-b-ring0
+    title: Pin project harbor-b-2's usage export to v1 (yesterday's fix)
+    description: Sets the project's export schema to v1 so the meter receives the field names it knows.
     target_kinds: [component]
     params_schema: {}
     safety_tag: needs_review
     reversible: true
-    effect: {type: component.act, params: {component_id: tuning-providers, action: pin_api_version, params: {version: v1}}}
+    effect: {type: component.act, params: {component_id: gemini-b-ring0, action: pin_api_version, params: {version: v1}}}
   - id: route-kill-switch
     component_id: route-flag
     title: "Kill switch: turn routing off for every team"
