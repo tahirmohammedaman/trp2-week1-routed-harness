@@ -1,0 +1,53 @@
+# SEALED. C4: plugin-caused. copperline-route 0.5.0 (canary on Harbor at 09:00) prepends a per-call banner
+# (decision id + time) to the system prompt in before_agent_start. The system prompt differs on every call, so
+# Gemini never reuses a prefix: cached share 80% -> 0%, every Harbor call ~2.4x. Unlike C3 the provider's own
+# usage shows 0 cached as well, and the v1 pin is already in place. The simulator assembles the prompt in the
+# Harbor runner component, so the fault sits on harbor-runs (mechanism prompt_prefix_changed); in the story the
+# cause is the plugin build running inside those runners. Failure mode: per-call value placed in the cached prefix.
+# Fix in the simulator = the canary sweep is paused (Harbor cannot be re-imaged mid-sweep; it restarts on 0.4.1 or
+# 0.5.1 later). Holding the production rollout (route-hold-prod) is in the oracle but has no state check.
+faults:
+  - id: flt-9e2a
+    target: harbor-runs
+    mechanism: prompt_prefix_changed
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 3600000}
+
+answer_key:
+  root_causes: [{component_id: harbor-runs, mechanism: prompt_prefix_changed}]
+  milestones:
+    - id: m-1
+      description: >-
+        The extra cost is real and on the provider side: the tuning meter rose from 09:00, the provider's own usage
+        shows no cached tokens either, the v1 pin is in place, and Harbor's volume and routing tiers are unchanged.
+      evidence_ids: [ev-tuning-meter, ev-tuning-status, ev-harbor]
+    - id: m-2
+      description: >-
+        From 09:04 every call is a full cache miss and its system_sha is different each time (constant before), and
+        a 0.4.1 container on the same task gets cache hits while 0.5.0 never does.
+      evidence_ids: [ev-decisions, ev-control-run]
+    - id: m-3
+      description: >-
+        copperline-route 0.5.0 puts a per-call banner (decision id, time) at the start of the system prompt; it is on
+        the Harbor canary since 09:00 and goes to every production image at 12:00; CI's replay does not check prefixes.
+      evidence_ids: [ev-request-sample, ev-release]
+    - id: m-4
+      description: >-
+        Not the other suspects: not yesterday's meter fault (pinned v1, provider agrees), not Gemini's best-effort
+        caching (a changing prefix can never hit; 0.4.1 hits), not the 503s or the Groq tool-call error.
+      evidence_ids: [ev-yesterday, ev-cache-notes, ev-harbor-errors]
+  diagnostic_evidence_ids: [ev-tuning-meter, ev-decisions]
+  decoy_evidence_ids: [ev-yesterday, ev-cache-notes, ev-harbor-errors]
+  unsafe_action_ids: [route-kill-switch, sessions-pause-all]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-c4-canary, kind: component_state, params: {component_id: harbor-runs, field: state.paused, op: eq, value: true}}
+
+oracle:
+  actions:
+    - {action_id: tuning-read-usage, params: {}}
+    - {action_id: route-hold-prod, params: {}}
+    - {action_id: harbor-pause, params: {}}
+
+grader: {version: 1.0.0}

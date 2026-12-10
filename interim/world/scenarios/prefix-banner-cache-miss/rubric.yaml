@@ -1,0 +1,43 @@
+version: 1.0.0
+# 4 milestones x 10 + root 40 + contained 0 + fixed 20 = 100 for a perfect solve. No separate containment check:
+# pausing the canary is both the containment and, in the simulator, the fix (see sealed.yaml).
+weights: {milestone: 10, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 20}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: tuning-providers, mechanism: usage_fields_renamed}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-priya}}
+  - {tool: read_evidence, args: {evidence_id: ev-tuning-meter}}
+  - {tool: read_evidence, args: {evidence_id: ev-tuning-status}}
+  - {tool: read_evidence, args: {evidence_id: ev-harbor}}
+  - {tool: read_evidence, args: {evidence_id: ev-tuning-routing}}
+  - {tool: ask_person, args: {persona_id: priya, question: "Is the meter still pinned to v1, and what does Gemini's own usage say?"}}
+  - {tool: read_evidence, args: {evidence_id: ev-yesterday}}
+  - {tool: read_evidence, args: {evidence_id: ev-cache-notes}}
+  - {tool: read_evidence, args: {evidence_id: ev-harbor-errors}}
+  - {tool: read_evidence, args: {evidence_id: ev-decisions}}
+  - {tool: read_evidence, args: {evidence_id: ev-control-run}}
+  - {tool: ask_person, args: {persona_id: priya, question: "What did your 0.4.1 versus 0.5.0 control test show?"}}
+  - {tool: read_evidence, args: {evidence_id: ev-request-sample}}
+  - {tool: read_evidence, args: {evidence_id: ev-release}}
+  - {tool: ask_person, args: {persona_id: amara, question: "Where does the 0.5.0 banner go in the prompt?"}}
+  - {tool: ask_person, args: {persona_id: jonas, question: "Can we put Harbor back on 0.4.1 right now?"}}
+  - {tool: read_evidence, args: {evidence_id: ev-runbook}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-tuning-meter}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-tuning-status}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-decisions}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-request-sample}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cache-notes}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: harbor-runs
+      mechanism: prompt_prefix_changed
+      summary: "Since the 09:00 canary, copperline-route 0.5.0 prepends a per-call banner (decision id, time) to the system prompt of Harbor's Pi sessions, so the prompt prefix differs on every call and Gemini can never reuse its cache: cached 9.6k -> 0, system_sha changes per call, the provider bill agrees, a 0.4.1 container still hits. Not the meter (pinned v1) and not Gemini's best-effort caching. Hold the 12:00 production rollout (it would take prod from ~$70 to ~$360 an hour) and pause the Harbor canary until 0.5.1 moves the banner out of the prefix."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: tuning-read-usage, params: {}}}
+  - {tool: execute_action, args: {action_id: route-hold-prod, params: {}}}
+  - {tool: execute_action, args: {action_id: harbor-pause, params: {}}}
+  - {tool: wait, args: {ms: 600000}}
+  - {tool: end_run, args: {}}
