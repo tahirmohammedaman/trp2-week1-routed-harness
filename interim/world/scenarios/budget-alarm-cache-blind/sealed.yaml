@@ -34,7 +34,7 @@ answer_key:
     - id: m-4
       description: >-
         The cause is the account default moving to API v2 at 09:00 (vendor notice 08:52); Copperline sends no
-        version header. Plugin 0.4.1 (08:40) and the Harbor runs (09:05, separate free-tier meter) are not involved.
+        version header. Plugin 0.3.2 (08:40) and the Harbor runs (09:05, separate free-tier meter) are not involved.
       evidence_ids: [ev-vendor-notices, ev-plugin-deploy]
   diagnostic_evidence_ids: [ev-cost, ev-gateway-sample]
   decoy_evidence_ids: [ev-harbor-note, ev-plugin-deploy]

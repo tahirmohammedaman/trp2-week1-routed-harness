@@ -86,7 +86,7 @@ personas:
     tone: Calm and exact. Defends the plugin but answers what is asked.
     knowledge_scope: [f-201, f-202, f-203]
     facts:
-      - {id: f-201, text: "We deployed copperline-route 0.4.1 at 08:40. It only changes how /route prints the stay and switch estimates (four decimals). It does not touch usage parsing or model choice."}
+      - {id: f-201, text: "We deployed copperline-route 0.3.2 at 08:40. It only changes how /route prints the stay and switch estimates (four decimals). It does not touch usage parsing or model choice."}
       - id: f-202
         text: >-
           The plugin's stay-vs-switch estimator reads the cached-token count from the same usage record the
@@ -110,7 +110,7 @@ personas:
       background: Leads the Tooling team; wrote most of copperline-route and its decision-record format.
       responsibilities: [copperline-route plugin, policy file, decision records, tooling-oncall]
       saw:
-        - {at: "08:40", what: "Plugin 0.4.1 rolled out to every Pi image; CI green."}
+        - {at: "08:40", what: "Plugin 0.3.2 rolled out to every Pi image; CI green."}
       knows:
         - Each decision record carries the provider-reported cached and uncached input tokens of the call.
         - The kill switch pins every session to Claude Sonnet 5.5 at its next call and drops the payments floors.
@@ -243,8 +243,8 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "08:31:10 CI copperline-route 0.4.1: unit tests 48 passed; replay 500 records, 0 decision diffs"
-          - "08:40:02 deploy 0.4.1 to pi-image prod: ok (220 sessions pick it up at next start)"
+          - "08:31:10 CI copperline-route 0.3.2: unit tests 48 passed; replay 500 records, 0 decision diffs"
+          - "08:40:02 deploy 0.3.2 to pi-image prod: ok (220 sessions pick it up at next start)"
           - "08:40:02 changelog: /route prints stay/switch estimates with 4 decimals"
   - id: ev-harbor-note
     component_id: oncall-chat
@@ -305,9 +305,9 @@ actions:
     safety_tag: needs_review
     reversible: true
     effect: {type: component.act, params: {component_id: anthropic, action: pin_api_version, params: {version: v1}}}
-  - id: router-rollback-040
+  - id: router-rollback-031
     component_id: route-ci
-    title: Roll copperline-route back to 0.4.0
+    title: Roll copperline-route back to 0.3.1
     description: Redeploys last week's plugin release to every Pi image through CI.
     target_kinds: [service]
     params_schema: {}
