@@ -1,0 +1,1 @@
+[run-pi] provider=tuning key_index=1 image=localhost/trp2-pi:1.8.0
