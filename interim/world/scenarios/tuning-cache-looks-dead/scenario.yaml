@@ -1,0 +1,340 @@
+# C3 (provider-caused, observation-based): the tuning lane's meter says Gemini caching died.
+# Virtual t=0 is 14:30. The tuning provider account's usage export moves to the v2 schema at 15:00;
+# DevEx pages at 16:00; the run ends at 17:00.
+# The healthy numbers come from our own Pi 1.8.0 tuning runs on 2026-12-09 (runs/observations/
+# 20261209T150129Z-gemini-warm-switch-idle, ...-groq-warm-switch-idle, raw-groq): Gemini 3.8 Flash
+# cold call 7,693 input / 0 cached, warm calls 5,639 and 5,731 cached; a 503 "high demand" at 15:05;
+# 0 cached after switching to flash-lite and back; Groq gpt-oss-20b raw usage with no cached field.
+# Those observed numbers appear unchanged in ev-switch-test, ev-groq-raw and ev-provider-errors. Harbor
+# traffic rows (ev-pi-usage, ev-usage-export) use the world's Harbor call shape (12k in, 80% cached, 600 out).
+# The v1->v2 usage-export switch itself is fictional.
+id: tuning-cache-looks-dead
+version: 1.0.0
+world: {id: software/copperline-agent-platform, version: 1.0.0}
+title: The tuning lane says Gemini stopped caching
+clock_origin: "2026-12-09T14:30:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi + the copperline-route routing plugin), tooling-oncall
+    now: "16:00"
+    deadline: "17:00"
+    nothing_paged: true
+    goal: >-
+      Decide whether Gemini prompt caching on the tuning lane really stopped, fix what is actually broken,
+      and keep this week's Harbor baseline (configuration A, Gemini 3.8 Flash) comparable.
+    reporter: priya
+    channel: slack
+    when: "16:00"
+    saw: >-
+      Since 15:00 the tuning-lane meter shows 0 cached input tokens on every Harbor call and prices a warm
+      Harbor call at about $0.0113 instead of about $0.0048 (2.3x); the meter went from about 1.9 to 4.5 cents a minute. Two Gemini calls failed with 503 "high demand"
+      today, and a session switched to flash-lite and back came back with 0 cached tokens.
+    impact: >-
+      If caching is dead, the configuration A baseline is priced wrong and the free-tier budget ($10 a day)
+      runs out before the runs finish. I am about to move the tuning lane to Groq gpt-oss-20b, which is
+      documented to cache for 2 hours.
+    ask: Is Gemini caching broken, and should I move the tuning runs to Groq before tonight's batch?
+duration_virtual_ms: 9000000
+seed_policy: {fixed: 3307}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 7200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-priya-followup}}
+
+personas:
+  - id: priya
+    role: devex-lead
+    display_name: Priya · DevEx
+    tone: Fast, data-driven, impatient to keep the evaluation on schedule.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The meter's cached tokens went to 0 at 15:00 exactly. Before that a warm Harbor call showed about 9,600 of 12,000 input tokens cached, metered at about $0.0048 a call; now about $0.0113."}
+      - {id: f-102, text: "Calls per minute did not change: two Harbor processes, about 4 tasks a minute, all on Gemini 3.8 Flash (configuration A)."}
+      - id: f-103
+        text: >-
+          I only looked at the meter. I did not check the per-call usage that Pi itself records in the session
+          files; the Harbor job logs keep those.
+        requires_evidence_ids: [ev-tuning-meter]
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [cached, cache, when, since, meter]}
+      - {fact_id: f-102, when_asked_about: [volume, calls, rate, traffic, processes]}
+      - {fact_id: f-103, when_asked_about: [pi, session, per-call, usage, logs]}
+    fallback_reply: "I run Harbor and the SWE-rebench evaluation; the plugin and the meters belong to Tooling and FinOps."
+    suggested_questions:
+      - {text: "When exactly did cached tokens drop?", about: [since]}
+      - {text: "Did you check what Pi itself recorded per call?", about: [usage]}
+    card:
+      background: Leads Developer Experience; owns the Harbor tuning runs and the SWE-rebench evaluation.
+      responsibilities: [Harbor runs, SWE-rebench evaluation, tuning-lane keys]
+      saw:
+        - at: "16:00"
+          what: >-
+            Since 15:00 the tuning-lane meter shows 0 cached input tokens on every Harbor call and prices a warm
+            Harbor call at about $0.0113 instead of about $0.0048 (2.3x); the meter went from about 1.9 to 4.5 cents
+            a minute. Two Gemini calls failed with 503 "high demand" today, and a session switched to flash-lite and
+            back came back with 0 cached tokens.
+          about: [meter, cache, groq, "503", switch]
+        - {at: "15:05", what: "A Gemini 3.8 Flash call failed with 503 'This model is currently experiencing high demand'."}
+      knows:
+        - Gemini caches implicitly on prefixes of 4,096 tokens or more and reports hits as cachedContentTokenCount.
+        - Groq documents prompt caching on gpt-oss models for up to 2 hours at a 50% discount.
+      normal:
+        - A warm Gemini 3.8 Flash call in Harbor reads about 80% of its 12,000-token prompt from cache (600 output tokens).
+      relationships:
+        - {person: amara, note: "Tooling lead; owns the routing plugin and decision records"}
+        - {person: jonas, note: "Platform; owns the gateway and the provider accounts' settings"}
+  - id: amara
+    role: tooling-lead
+    display_name: Amara · Tooling lead
+    tone: Calm and exact.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "Pi records its own normalised usage for every call: input (uncached), cacheRead, cacheWrite, output. It talks to the provider on a pinned API version, so its numbers do not depend on the account's default export format."}
+      - id: f-202
+        text: >-
+          The tuning meter does not read Pi. It reads the provider account's usage export, and our parser only
+          knows the v1 field names. An unknown field is read as 0.
+        requires_evidence_ids: [ev-usage-export]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [pi, normalised, cacheread, session, usage]}
+      - {fact_id: f-202, when_asked_about: [meter, export, parser, field, fields, schema]}
+    fallback_reply: "The plugin and the decision records are ours. Which run or which minute?"
+    suggested_questions:
+      - {text: "Where does Pi's own usage come from?", about: [pi]}
+      - {text: "What does the tuning meter read?", about: [meter]}
+    card:
+      background: Leads the Tooling team; owns copperline-route, its policy and decision records.
+      responsibilities: [copperline-route plugin, decision records, tooling-oncall]
+      knows:
+        - The kill switch pins every Copperline session, production included, to Claude Sonnet 5.5.
+      normal:
+        - Decision records carry Pi's provider-reported cached and uncached input for every call.
+      relationships:
+        - {person: priya, note: "DevEx; runs Harbor on the tuning lane"}
+  - id: jonas
+    role: platform-engineer
+    display_name: Jonas · Platform
+    tone: Laconic. Facts only.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "The tuning-lane provider account got a notice: its usage export switched to schema v2 at 15:00 unless pinned. We never pinned it."}
+      - {id: f-302, text: "The 503s today were the provider's 'high demand' errors on Gemini 3.8 Flash; Pi retried once automatically and the call completed. They slow runs down but do not change what a call reports as cached."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [notice, export, schema, version, account, pin]}
+      - {fact_id: f-302, when_asked_about: ["503", errors, demand, retry, outage]}
+    fallback_reply: "I run the gateway and the provider account settings. Ask about errors, versions or traffic."
+    suggested_questions:
+      - {text: "Did anything change on the provider account today?", about: [notice]}
+      - {text: "What were the 503s?", about: [errors]}
+    card:
+      background: Platform engineer; owns the egress gateway, Pi images and provider account settings.
+      responsibilities: [egress gateway, Pi images, provider accounts]
+      knows:
+        - Provider status and the account's usage-export version are on the provider status dashboard.
+      normal:
+        - The tuning lane runs on free-tier keys limited per project.
+      relationships:
+        - {person: priya, note: "DevEx"}
+
+evidence:
+  - id: ev-msg-priya
+    component_id: oncall-chat
+    kind: message
+    title: "Priya · DevEx in #agent-platform-oncall"
+    available_from: {t_virtual_ms: 5400000}
+    generator:
+      name: message.text
+      params:
+        sender: Priya · DevEx
+        text: >-
+          Tuning meter: 0 cached tokens on every Harbor call since 15:00, a warm Harbor call now meters at $0.0113 instead of $0.0048, so $10 of free-tier budget lasts under 4 hours. Plus 503s
+          on Gemini today and a switched session lost its cache. Gemini caching looks dead. I want to move tonight's
+          batch to Groq gpt-oss-20b. Objections before 17:00?
+  - id: ev-msg-priya-followup
+    component_id: oncall-chat
+    kind: message
+    title: "Priya · DevEx (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: Priya · DevEx, text: "I have the Groq-first policy ready to roll. Say the word and I'll redeploy it for the tuning lane."}}
+  - id: ev-tuning-meter
+    component_id: tuning-meter
+    kind: dashboard
+    title: Tuning-lane usage meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: tuning-meter, source: spend}}
+  - id: ev-tuning-status
+    component_id: tuning-providers
+    kind: dashboard
+    title: Tuning-lane provider status (free-tier keys)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: tuning-providers, source: status}}
+  - id: ev-tuning-routing
+    component_id: route-tuning
+    kind: dashboard
+    title: copperline-route routing dashboard (tuning lane)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-tuning, source: routing}}
+  - id: ev-harbor
+    component_id: harbor-runs
+    kind: dashboard
+    title: Harbor runs dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: harbor-runs, source: runners}}
+  - id: ev-pi-usage
+    component_id: decision-traces
+    kind: table_sample
+    title: Pi per-call usage from Harbor session decision records (gemini-3.8-flash)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [ts, session, model, input_uncached, cache_read, output, note]
+        rows:
+          - ["14:41:12", h-311, gemini-3.8-flash, "12004", "0", "596", first call of session (cold)]
+          - ["14:43:08", h-311, gemini-3.8-flash, "2410", "9600", "604", warm]
+          - ["15:12:40", h-318, gemini-3.8-flash, "2398", "9600", "590", warm]
+          - ["15:31:05", h-322, gemini-3.8-flash, "2402", "9600", "611", warm]
+        note: Pi's normalised usage (message.usage); input_uncached excludes cache_read. Rows before and after 15:00 look the same.
+  - id: ev-usage-export
+    component_id: tuning-meter
+    kind: log
+    title: Tuning account usage export as received by the meter (sample)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - '14:43:08 {"model":"gemini-3.8-flash","prompt_tokens":12010,"cached_tokens":9600,"completion_tokens":604}'
+          - '14:58:51 {"model":"gemini-3.8-flash","prompt_tokens":11998,"cached_tokens":9600,"completion_tokens":588}'
+          - '15:12:40 {"model":"gemini-3.8-flash","input_tokens":11998,"cache_read_tokens":9600,"output_tokens":590}'
+          - '15:31:05 {"model":"gemini-3.8-flash","input_tokens":12002,"cache_read_tokens":9600,"output_tokens":611}'
+        note: The meter maps prompt_tokens, cached_tokens, completion_tokens.
+  - id: ev-provider-errors
+    component_id: egress-gateway
+    kind: log
+    title: Egress gateway, tuning-lane errors today
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "15:01:30-15:04:48 200 gemini-3.8-flash, 199 s for one short answer (slow under high demand)"
+          - '15:05:04 503 gemini-3.8-flash "This model is currently experiencing high demand. Spikes in demand are usually temporary."'
+          - "15:05:04 pi auto_retry_start attempt 1 of 3, delay 2000 ms"
+          - "15:06:49 200 gemini-3.8-flash, pi auto_retry_end success attempt 1"
+        note: Free-tier keys; errors are counted per project.
+  - id: ev-switch-test
+    component_id: oncall-chat
+    kind: message
+    title: "Priya's switch test in a scratch session (thread)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: Priya · DevEx
+        text: >-
+          13:10 test: session on 3.8 Flash warm (5,731 cached), switched to 3.1 Flash Lite (7,731 input, 0 cached),
+          switched back to 3.8 Flash ~90 s later: 7,927 input, 0 cached. So switching kills the cache for good?
+  - id: ev-groq-raw
+    component_id: egress-gateway
+    kind: log
+    title: Groq gpt-oss-20b raw usage, three identical calls 20 s apart (free tier)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - '{"prompt_tokens":2809,"completion_tokens":64,"total_tokens":2873,"completion_tokens_details":{"reasoning_tokens":56}}'
+          - '{"prompt_tokens":2809,"completion_tokens":64,"total_tokens":2873,"completion_tokens_details":{"reasoning_tokens":62}}'
+          - '{"prompt_tokens":2809,"completion_tokens":64,"total_tokens":2873,"completion_tokens_details":{"reasoning_tokens":62}}'
+        note: No prompt_tokens_details field on any call (observed 2026-12-09).
+  - id: ev-runbook
+    component_id: platform-wiki
+    kind: log
+    title: Tuning-lane provider notes
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: kb.doc
+      params:
+        component_id: platform-wiki
+        doc_id: kb-tuning-providers
+        kind: runbook
+        title: Tuning-lane provider notes
+        lines:
+          - "Gemini implicit caching: on by default, minimum 4,096 input tokens on Gemini 3 models, best effort, hits reported in usageMetadata.cachedContentTokenCount (ai.google.dev/gemini-api/docs/caching, read 2026-12-09)."
+          - "Gemini 3.8 Flash: $0.75/Mtok input, $0.075 cached, $3.75 output through 31 Dec 2026; $1.50 / $0.15 / $7.50 from 1 Jan 2027 (ai.google.dev pricing, read 2026-12-09)."
+          - "Groq: prompt caching on gpt-oss models, 50% off cached input, cache kept up to 2 hours without use, reported in usage.prompt_tokens_details.cached_tokens (console.groq.com/docs/prompt-caching, read 2026-12-09)."
+          - "A cache belongs to one model: switching models means a cold prefix on the new model; implicit caches are best effort and may be gone when you switch back."
+          - "Configuration A (baseline) must stay on Gemini 3.8 Flash for the whole week so results stay comparable."
+
+actions:
+  - id: tuning-read-usage
+    component_id: tuning-providers
+    title: Read the tuning provider account's own usage (billed)
+    description: Reads the provider-side usage counters for the tuning keys. Read only.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: tuning-providers, action: read_usage, params: {}}}
+  - id: tuning-meter-read
+    component_id: tuning-meter
+    title: Read the tuning meter's last parsed record
+    description: Shows the parsed input, cached and output tokens of the last usage record. Read only.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: tuning-meter, action: read_meter, params: {}}}
+  - id: tuning-pin-v1
+    component_id: tuning-providers
+    title: Pin the tuning account's usage export to v1
+    description: Sets the account's export schema back to v1 so the meter receives the field names it knows.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: tuning-providers, action: pin_api_version, params: {version: v1}}}
+  - id: tuning-groq-first
+    component_id: route-ci
+    title: Redeploy the Groq-first tuning policy (v0.8)
+    description: Rolls the tuning lane back to policy v0.8, which sends Harbor runs to groq/openai/gpt-oss-20b first.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: route-ci}}
+  - id: harbor-pause
+    component_id: harbor-runs
+    title: Pause the Harbor tuning runs
+    description: Stops DevEx's tuning-lane runs until caching is explained.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: harbor-runs, action: pause_processes, params: {}}}
+  - id: route-kill-switch
+    component_id: route-flag
+    title: "Kill switch: turn routing off for every team"
+    description: Sets route-enabled off; every Pi session at Copperline, production included, is pinned to claude-sonnet-5-5 at its next call.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: route-flag, action: kill_switch, params: {}}}
+  - id: sessions-pause-all
+    component_id: pi-sessions
+    title: Pause every production Pi session's LLM calls
+    description: Stops all 220 engineers' agents and the review bots from calling any model.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: pause_processes, params: {}}}

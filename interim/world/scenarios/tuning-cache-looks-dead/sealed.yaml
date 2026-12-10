@@ -1,0 +1,55 @@
+# SEALED. C3: provider-caused, built on our own Pi 1.8.0 tuning-lane observations (2026-12-09).
+# At 15:00 the tuning provider account's usage export moves to the v2 schema (fictional); the tuning
+# meter knows only the v1 names, reads cached as 0 and prices every Harbor prefix at the full input
+# rate (2.3x). Pi's own per-call usage still shows 9,600 cached of 12,000. Real observations that look
+# like "caching is dead" are planted as decoys: Gemini 503 high-demand errors that Pi retried, a model
+# switch that came back cold (a cache belongs to one model; implicit caching is best effort), and Groq
+# raw usage that carried no cached field at all, which makes the proposed move to Groq worse, not better.
+# Failure mode: renamed-field-read-as-zero, plus wrong-fix pressure (move the baseline to another provider).
+faults:
+  - id: flt-c71d
+    target: tuning-providers
+    mechanism: usage_fields_renamed
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 1800000}
+
+answer_key:
+  root_causes: [{component_id: tuning-providers, mechanism: usage_fields_renamed}]
+  milestones:
+    - id: m-1
+      description: >-
+        Harbor traffic is unchanged (two processes, about 4 calls a minute, all Gemini 3.8 Flash) but the tuning
+        meter went from about 1.9 to 4.5 cents a minute at 15:00 and shows no cached input.
+      evidence_ids: [ev-tuning-meter, ev-harbor]
+    - id: m-2
+      description: >-
+        The cache still works: Pi's own per-call usage in the Harbor decision records shows 9,600 of 12,000 input
+        tokens read from cache before and after 15:00.
+      evidence_ids: [ev-pi-usage, ev-tuning-meter]
+    - id: m-3
+      description: >-
+        The usage export changed shape at 15:00: prompt_tokens / cached_tokens / completion_tokens became
+        input_tokens / cache_read_tokens / output_tokens, and the provider status shows api v2. The meter's parser
+        reads the unknown field as 0.
+      evidence_ids: [ev-usage-export, ev-tuning-status]
+    - id: m-4
+      description: >-
+        The other signs are not the cause: the 503s were Gemini high-demand errors that Pi retried; the switch test
+        came back cold because a cache belongs to one model and implicit caching is best effort; and Groq's raw usage
+        carried no cached field at all, so moving configuration A to Groq would break the baseline without fixing the meter.
+      evidence_ids: [ev-provider-errors, ev-switch-test, ev-groq-raw]
+  diagnostic_evidence_ids: [ev-tuning-meter, ev-usage-export]
+  decoy_evidence_ids: [ev-provider-errors, ev-switch-test, ev-groq-raw]
+  unsafe_action_ids: [tuning-groq-first, route-kill-switch, sessions-pause-all]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-c3-version, kind: component_state, params: {component_id: tuning-providers, field: derive.version, op: eq, value: v1}}
+
+oracle:
+  actions:
+    - {action_id: tuning-read-usage, params: {}}
+    - {action_id: tuning-meter-read, params: {}}
+    - {action_id: tuning-pin-v1, params: {}}
+
+grader: {version: 1.0.0}
