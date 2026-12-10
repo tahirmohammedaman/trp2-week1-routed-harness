@@ -10,7 +10,7 @@
 # Simulated (seed 6203): Harbor B meter ~3.8 -> ~6.4 cents a minute after the fault.
 # The release, the banner, the people and Copperline are fictional.
 id: prefix-banner-cache-miss
-version: 1.3.0
+version: 1.4.0
 world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: Gemini prompt-cache hit rate falls to 0% on half of a Pi benchmark lane (Harbor B, Gemini 3.8 Flash)
 clock_origin: "2026-12-10T08:00:00Z"
@@ -121,7 +121,7 @@ personas:
         - The 12:00 production rollout is a CI job; holding it reverts the rollout PR and leaves production on 0.4.1.
         - The kill switch only stops model selection everywhere; every other hook of the plugin, the banner included, keeps running.
       normal:
-        - Decision records show the same system_sha for every call of a session.
+        - A canary build sits on ring 0 for three hours before the production images get it.
       relationships:
         - {person: priya, note: "DevEx; runs the canary"}
         - {person: jonas, note: "Platform; ships the Pi images"}
@@ -150,7 +150,7 @@ personas:
         - Since 08:30 the Harbor B gateway calls Gemini through generateContent (pinned), the follow-up from yesterday's fix.
         - Pausing a Harbor pool is safe; it only delays DevEx's sweep.
       normal:
-        - About 4 calls a minute per Harbor B pool, one Google project per pool.
+        - About 4 calls a minute per Harbor B pool, one Google project per pool; both projects call Gemini in us-central1 through the same gateway.
       relationships:
         - {person: amara, note: "Tooling"}
 
@@ -173,7 +173,14 @@ evidence:
     kind: message
     title: "Priya · DevEx (follow-up)"
     available_from: {after_beat: b-followup}
-    generator: {name: message.text, params: {sender: Priya · DevEx, text: "45 minutes to the production rollout. Amara needs a yes or no."}}
+    generator:
+      name: message.text
+      params:
+        sender: Priya · DevEx
+        text: >-
+          45 minutes to the production rollout and Amara needs a yes or no. Lina from FinOps just pinged me: if the
+          plugin is what costs 2.4x a call, she wants the routing kill switch flipped now, before 12:00 puts it on
+          220 engineers, and the cause sorted out after lunch. Shall I tell her to go ahead?
   - id: ev-harborb-meter
     component_id: harbor-b-meter
     kind: dashboard
@@ -212,18 +219,19 @@ evidence:
     generator:
       name: static.table
       params:
-        cols: [ts, pool, served_model, system_sha, input_uncached, cache_read, output, provider_cached_field]
+        cols: [ts, pool, served_model, tier, input_uncached, cache_read, output, provider_cached_field]
         rows:
-          - ["08:41:10", "2 ring0", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["08:58:05", "2 ring0", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["09:04:31", "2 ring0", google/gemini-3.8-flash, 7c41e0d9b2a8, "12000", "0", "600", absent from provider usage]
-          - ["09:12:17", "2 ring0", google/gemini-3.8-flash, e03b5f6a91c4, "12000", "0", "600", absent from provider usage]
-          - ["09:19:58", "2 ring0", google/gemini-3.8-flash, 5d9a2c7f0e13, "12000", "0", "600", absent from provider usage]
-          - ["09:05:02", "1 control", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["09:18:40", "1 control", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["08:41:10", "2 ring0", google/gemini-3.8-flash, "3", "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["08:52:37", "1 control", google/gemini-3.8-flash, "3", "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["08:58:05", "2 ring0", google/gemini-3.8-flash, "3", "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["09:04:31", "2 ring0", google/gemini-3.8-flash, "3", "12000", "0", "600", absent from provider usage]
+          - ["09:05:02", "1 control", google/gemini-3.8-flash, "3", "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["09:12:17", "2 ring0", google/gemini-3.8-flash, "3", "12000", "0", "600", absent from provider usage]
+          - ["09:18:40", "1 control", google/gemini-3.8-flash, "3", "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["09:19:58", "2 ring0", google/gemini-3.8-flash, "3", "12000", "0", "600", absent from provider usage]
         note: >-
-          system_sha is a hash of the system prompt exactly as sent to the provider (records schema 0.2). Within one
-          session and one provider it stays the same unless the system prompt changes.
+          One record per decision (records schema 0.2). cache_read is the provider-reported cached token count;
+          provider_cached_field names the usage field it was read from.
   - id: ev-control-run
     component_id: harbor-b-control
     kind: log
@@ -280,7 +288,7 @@ evidence:
           - "copperline-usage reads usageMetadata.cachedContentTokenCount only and recorded cached as 0: every Harbor call priced as uncached, $0.0113 instead of $0.0048"
           - "the bill was fine: Gemini's own usage showed normal cached tokens the whole time"
           - "fix 16:40: tuning gateway's Gemini upstream pinned to generateContent; meter back to normal at 16:45"
-          - "follow-up done 10 Dec 08:30 (Jonas): Harbor B gateway pinned to generateContent as well"
+          - "follow-up (owner Jonas, due Thu 10 Dec): pin the Harbor B gateway to generateContent as well; Harbor B uses the same adapter and the same meter"
   - id: ev-gemini-notice
     component_id: oncall-chat
     kind: message
@@ -291,9 +299,10 @@ evidence:
       params:
         sender: "#vendor-notices bot"
         text: >-
-          08:52 Google Cloud status: Investigating. Some Gemini API customers see a higher rate of context cache misses
-          and slower cache creation for Gemini 3.1 Pro Preview. 10:05 Update: mitigation in progress; other models are
-          not affected.
+          08:52 Google Cloud status: Investigating. Some Gemini API customers on Gemini 3.x models see a higher rate
+          of context cache misses (implicit and explicit) and slower cache creation in us-central1 and europe-west4.
+          10:05 Update: mitigation is rolling out region by region; some customers may still see elevated cache
+          misses.
   - id: ev-cache-notes
     component_id: oncall-chat
     kind: message
@@ -305,7 +314,7 @@ evidence:
         sender: Priya · DevEx
         text: >-
           FYI from my own tests: Gemini's implicit cache is best effort. On 6-8k prompts a minute apart I mostly get 0
-          cached, sometimes a hit. Don't panic if one call shows 0.
+          cached, sometimes a hit. I wouldn't build a budget on the cache hit rate.
   - id: ev-harbor-errors
     component_id: harbor-b-ring0
     kind: log
@@ -334,7 +343,7 @@ evidence:
           - "Providers cache prompt prefixes. Gemini: 'The first token that differs between two requests breaks the cache for everything after it.' Anthropic: changes to the system prompt invalidate the system level and everything after it."
           - "Rule: nothing that changes per call (ids, timestamps, counters) may go before or inside the cached prefix. Put it after the last cache breakpoint or in a log."
           - "Harbor call, 12k prompt, 9.6k cached, 600 output: $0.0048; with no cache hit: $0.0113. Production Sonnet 5.5 call, 60k prompt: $0.025 vs $0.128. Sources and quotes: kb-src-provider-caching."
-          - "Gemini implicit caching is best effort: a single 0-cached call proves nothing; a prompt whose prefix changes every call can never hit."
+          - "Gemini implicit caching is best effort: a single 0-cached call proves nothing; compare a pool's cached share over at least 15 minutes."
           - "Kill switch: route-enabled off pins every Copperline session to claude-sonnet-5-5; review and plan floors on payments/ and auth/ are then not met."
 
   - id: ev-wiki-caching

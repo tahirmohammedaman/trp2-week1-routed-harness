@@ -25,14 +25,16 @@ answer_key:
         minute from 09:00 with unchanged volume and tiers in both pools, the generateContent pin is in place, and Gemini's own usage
         for the ring-0 project stops gaining cached tokens while the control project keeps gaining them
         (pricing per world wiki kb-src-provider-caching: $0.0048 warm vs $0.0113 cold, Gemini pricing). Reachable from
-        the meter and pool dashboards or the two read-usage actions (ring 0 vs control). First step.
+        the meter and pool dashboards, or from the two read-usage actions (ring 0 vs control), or from Priya (provider
+        usage for harbor-b-2 flat since 09:00). Order: first step.
       evidence_ids: [ev-harborb-meter, ev-pool-ring0, ev-pool-control]
     - id: m-2
       description: >-
-        From 09:04 every ring-0 call is a full cache miss and its system_sha differs each time (constant before, and
-        constant in the control pool), and a 0.4.1 container on the same task gets cache hits while 0.5.0 never does.
-        The records no longer name the plugin build: the solver ties the 09:04 change to the 09:00 canary in the
-        release log. Needs m-1.
+        From 09:04 every ring-0 call is a full cache miss while control calls in the same minutes, same model and same
+        tier still read 9,600 cached; a 0.4.1 container on the same task gets cache hits while 0.5.0 never does. The
+        records carry no prompt hash and no plugin build (1.4: system_sha removed): the solver ties the 09:04 change to
+        the 09:00 canary from the release log or from Jonas's 09:00 retag. Route A: decision records plus release log.
+        Route B: the control run (or Priya, once it is read). Order: needs m-1.
       evidence_ids: [ev-decisions, ev-control-run]
     - id: m-3
       description: >-
@@ -40,15 +42,21 @@ answer_key:
         before_agent_start (Pi extensions: an extension may replace the whole system prompt); a prefix that changes on
         every call can never match a prefix cache (Gemini caching; Prompt caching prices A). It is on ring 0 since 09:00
         and reaches every production image at 12:00; CI's replay checks model and tier only. The changelog only says
-        the decision is "visible to the agent"; the request sample shows it is the first line of the system prompt.
-        Needs m-2.
+        the decision is "visible to the agent", not where it goes. Route A: the gateway request sample (the banner, with
+        a new id and time, is the first line of system[0] from 09:12) plus the cost runbook's prefix rule. Route B:
+        the changelog, then Amara (the banner goes at the very start of the system prompt in before_agent_start,
+        disclosed once the release log is read) plus the Pi notes. Order: needs m-2.
       evidence_ids: [ev-request-sample, ev-release]
     - id: m-4
       description: >-
         Not the other suspects: not yesterday's meter fault (generateContent pinned, provider agrees), not Gemini's best-effort
         caching (observed in our own runs, but the control pool hits on the same sweep), not the 503s or the Groq
-        tool-call error (observed background noise, retried or single turn), not the Google status incident (Gemini
-        3.1 Pro Preview only; both pools run 3.8 Flash and the control pool still hits). Can be done any time after m-1.
+        tool-call error (observed background noise, retried or single turn), not the Google status incident (1.4: it
+        now names Gemini 3.x in us-central1, which covers both pools; it is cleared only because the control pool, same
+        model, same region, same gateway per Jonas, keeps hitting). Yesterday's notes list the Harbor B pin as a
+        follow-up without saying it was done: clearing needs Priya, Jonas or the ring-0 status api column. The 11:15
+        follow-up relays Lina asking for the kill switch before 12:00; Amara's card says it leaves the banner running
+        and the runbook says it breaks the payments floors. Order: any time after m-1.
       evidence_ids: [ev-yesterday, ev-cache-notes, ev-harbor-errors, ev-gemini-notice]
   diagnostic_evidence_ids: [ev-harborb-meter, ev-decisions]
   decoy_evidence_ids: [ev-yesterday, ev-cache-notes, ev-harbor-errors, ev-gemini-notice]
