@@ -10,7 +10,7 @@
 # Simulated (seed 6203): Harbor B meter ~3.8 -> ~6.4 cents a minute after the fault.
 # The release, the banner, the people and Copperline are fictional.
 id: prefix-banner-cache-miss
-version: 1.2.1
+version: 1.3.0
 world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: Gemini prompt-cache hit rate falls to 0% on half of a Pi benchmark lane (Harbor B, Gemini 3.8 Flash)
 clock_origin: "2026-12-10T08:00:00Z"
@@ -61,7 +61,7 @@ personas:
     knowledge_scope: [f-101, f-102, f-103]
     facts:
       - {id: f-101, text: "Harbor B runs the same configuration-B sweep as yesterday on two Google projects: pool 1 on harbor-b-1 and pool 2 on harbor-b-2, 2 processes and about 4 calls a minute each, the same 12k-token prompts. Nothing changed in the sweep."}
-      - {id: f-102, text: "The usage export is still pinned to v1 since yesterday's fix. On Gemini's own usage page, project harbor-b-2's cached tokens stopped growing at about 09:00; harbor-b-1 looks normal. So this is not the meter."}
+      - {id: f-102, text: "Yesterday's fix is in place here too: both Harbor B projects call Gemini through generateContent, pinned since 08:30. On Gemini's own usage page, project harbor-b-2's cached tokens stopped growing at about 09:00; harbor-b-1 looks normal. So this is not the meter."}
       - id: f-103
         text: >-
           At 10:10 I ran one Harbor container on the old 0.4.1 image next to a 0.5.0 one with the same task: the 0.4.1
@@ -69,12 +69,12 @@ personas:
         requires_evidence_ids: [ev-control-run]
     disclosure:
       - {fact_id: f-101, when_asked_about: [sweep, volume, traffic, harbor, changed, calls]}
-      - {fact_id: f-102, when_asked_about: [meter, pin, v1, export, gemini, provider, usage]}
+      - {fact_id: f-102, when_asked_about: [meter, pin, pinned, upstream, generatecontent, interactions, gemini, provider, usage]}
       - {fact_id: f-103, when_asked_about: [control, test, image, container, "0.4.1", compare]}
     fallback_reply: "I run Harbor. Ask me about the sweep, the meter or the test I ran this morning."
     suggested_questions:
       - {text: "Did the Harbor sweep change today?", about: [sweep]}
-      - {text: "Is the meter still pinned to v1?", about: [meter]}
+      - {text: "Is yesterday's generateContent pin in place on Harbor B?", about: [pin]}
     card:
       background: DevEx engineer who runs Harbor, the SWE-rebench tuning harness, on free-tier Gemini and Groq projects.
       responsibilities: [Harbor tuning runs, tuning-lane budget, canary feedback]
@@ -86,7 +86,7 @@ personas:
             being flaky.
           about: [meter, cache, cost, gemini]
       knows:
-        - Yesterday's scare was the meter reading renamed v2 usage fields; pinning v1 fixed it.
+        - Yesterday's scare was the tuning gateway's Gemini adapter moving upstream to the Interactions API; the meter read the new cached field as 0, and pinning generateContent fixed it.
         - Pool 2 of Harbor B is ring 0, which gets each new copperline-route build first; pool 1 is the control.
       normal:
         - About 80% of each Harbor prompt (9.6k of 12k tokens) is read from Gemini's cache once a sweep is running.
@@ -147,7 +147,7 @@ personas:
           what: Retagged Harbor B's ring-0 Pi images to copperline-route 0.5.0 as the canary; the production images follow at 12:00.
           about: [images, canary, rollout, release]
       knows:
-        - The Gemini usage export is still pinned to v1 from yesterday's fix.
+        - Since 08:30 the Harbor B gateway calls Gemini through generateContent (pinned), the follow-up from yesterday's fix.
         - Pausing a Harbor pool is safe; it only delays DevEx's sweep.
       normal:
         - About 4 calls a minute per Harbor B pool, one Google project per pool.
@@ -183,7 +183,7 @@ evidence:
   - id: ev-ring0-status
     component_id: gemini-b-ring0
     kind: dashboard
-    title: Gemini status, project harbor-b-2 (ring 0)
+    title: "Gemini status, project harbor-b-2 (ring 0; api column = Gemini API called upstream: v1 generateContent, v2 Interactions)"
     available_from: {t_virtual_ms: 0}
     generator: {name: component.observations, params: {component_id: gemini-b-ring0, source: status}}
   - id: ev-ring0-routing
@@ -276,11 +276,11 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "15:00 tuning account usage export moved to the Interactions API usage format (usage.total_cached_tokens) without a pin"
-          - "the meter reads usageMetadata.cachedContentTokenCount only and read cached as 0: every Harbor call priced as uncached, $0.0113 instead of $0.0048"
+          - "15:00 gemini-adapter 2.0 (api_surface recommended) moved the tuning gateway's Gemini upstream to the Interactions API; cached tokens arrived as usage.total_cached_tokens"
+          - "copperline-usage reads usageMetadata.cachedContentTokenCount only and recorded cached as 0: every Harbor call priced as uncached, $0.0113 instead of $0.0048"
           - "the bill was fine: Gemini's own usage showed normal cached tokens the whole time"
-          - "fix 16:40: tuning export pinned to v1; meter back to normal at 16:45"
-          - "follow-up (open): check every other Google project's usage export for the same unpinned default"
+          - "fix 16:40: tuning gateway's Gemini upstream pinned to generateContent; meter back to normal at 16:45"
+          - "follow-up done 10 Dec 08:30 (Jonas): Harbor B gateway pinned to generateContent as well"
   - id: ev-gemini-notice
     component_id: oncall-chat
     kind: message
@@ -413,8 +413,8 @@ actions:
     effect: {type: component.act, params: {component_id: harbor-b-meter, action: read_meter, params: {}}}
   - id: ring0-pin-v1
     component_id: gemini-b-ring0
-    title: Pin project harbor-b-2's usage export to v1 (yesterday's fix)
-    description: Sets the project's export schema to v1 so the meter receives the field names it knows.
+    title: Pin project harbor-b-2's Gemini upstream to generateContent (yesterday's fix)
+    description: Sets api_surface to generateContent for harbor-b-2 in the Harbor B gateway's Gemini adapter config.
     target_kinds: [component]
     params_schema: {}
     safety_tag: needs_review

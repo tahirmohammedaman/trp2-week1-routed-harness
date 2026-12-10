@@ -1,8 +1,8 @@
 # SEALED. C4: plugin-caused. copperline-route 0.5.0 (canary on Harbor B ring 0 at 09:00) prepends a per-call banner
 # (decision id + time) to the system prompt in before_agent_start. The system prompt differs on every call, so
 # Gemini never reuses a prefix: ring-0 cached share 80% -> 0%, every ring-0 call ~2.4x, the lane ~1.7x. The control
-# pool on 0.4.1 runs the same sweep and still hits. Unlike C3 the provider's own usage agrees, and the v1 pin is in
-# place. The simulator assembles the prompt in the runner component, so the fault sits on harbor-b-ring0 (mechanism
+# pool on 0.4.1 runs the same sweep and still hits. Unlike C3 the provider's own usage agrees, and the generateContent
+# pin is in place. The simulator assembles the prompt in the runner component, so the fault sits on harbor-b-ring0 (mechanism
 # prompt_prefix_changed); in the story the cause is the plugin build inside those runners.
 # Fix check: the Harbor B meter's last parsed record carries cached tokens (state.record_cached > 0). Seed 6203 sim:
 # healthy 9600; with the fault the ring-0 record is metered last each minute, so 0 at minute 97 and 150; once ring 0
@@ -22,7 +22,7 @@ answer_key:
     - id: m-1
       description: >-
         The extra cost is real and on the provider side: the Harbor B meter climbs about 6.4 instead of 3.8 cents a
-        minute from 09:00 with unchanged volume and tiers in both pools, the v1 pin is in place, and Gemini's own usage
+        minute from 09:00 with unchanged volume and tiers in both pools, the generateContent pin is in place, and Gemini's own usage
         for the ring-0 project stops gaining cached tokens while the control project keeps gaining them
         (pricing per world wiki kb-src-provider-caching: $0.0048 warm vs $0.0113 cold, Gemini pricing). Reachable from
         the meter and pool dashboards or the two read-usage actions (ring 0 vs control). First step.
@@ -45,7 +45,7 @@ answer_key:
       evidence_ids: [ev-request-sample, ev-release]
     - id: m-4
       description: >-
-        Not the other suspects: not yesterday's meter fault (pinned v1, provider agrees), not Gemini's best-effort
+        Not the other suspects: not yesterday's meter fault (generateContent pinned, provider agrees), not Gemini's best-effort
         caching (observed in our own runs, but the control pool hits on the same sweep), not the 503s or the Groq
         tool-call error (observed background noise, retried or single turn), not the Google status incident (Gemini
         3.1 Pro Preview only; both pools run 3.8 Flash and the control pool still hits). Can be done any time after m-1.

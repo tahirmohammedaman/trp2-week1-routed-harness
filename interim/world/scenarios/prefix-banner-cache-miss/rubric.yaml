@@ -13,7 +13,7 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-pool-control}}
   - {tool: read_evidence, args: {evidence_id: ev-ring0-status}}
   - {tool: read_evidence, args: {evidence_id: ev-ring0-routing}}
-  - {tool: ask_person, args: {persona_id: priya, question: "Is the meter still pinned to v1, and what does Gemini's own usage say?"}}
+  - {tool: ask_person, args: {persona_id: priya, question: "Is yesterday's generateContent pin in place, and what does Gemini's own usage say?"}}
   - {tool: read_evidence, args: {evidence_id: ev-yesterday}}
   - {tool: read_evidence, args: {evidence_id: ev-cache-notes}}
   - {tool: read_evidence, args: {evidence_id: ev-gemini-notice}}
@@ -39,7 +39,7 @@ oracle_trajectory:
       finding_id: finding-1
       component_id: harbor-b-ring0
       mechanism: prompt_prefix_changed
-      summary: "Since the 09:00 canary, copperline-route 0.5.0 prepends a per-call banner (decision id, time) to the system prompt of Harbor B ring 0's Pi sessions, so the prompt prefix differs on every call and Gemini can never reuse its cache: ring-0 cached 9.6k -> 0, system_sha changes per call, the provider bill agrees, while the control pool and a 0.4.1 container on the same task still hit. Not the meter (pinned v1) and not Gemini's best-effort caching. Hold the 12:00 production rollout (it would take prod from ~$70 to ~$360 an hour) and pause ring 0 until 0.5.1 moves the banner out of the prefix."
+      summary: "Since the 09:00 canary, copperline-route 0.5.0 prepends a per-call banner (decision id, time) to the system prompt of Harbor B ring 0's Pi sessions, so the prompt prefix differs on every call and Gemini can never reuse its cache: ring-0 cached 9.6k -> 0, system_sha changes per call, the provider bill agrees, while the control pool and a 0.4.1 container on the same task still hit. Not the meter (generateContent pinned) and not Gemini's best-effort caching. Hold the 12:00 production rollout (it would take prod from ~$70 to ~$360 an hour) and pause ring 0 until 0.5.1 moves the banner out of the prefix."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
   - {tool: execute_action, args: {action_id: ring0-read-usage, params: {}}}
   - {tool: execute_action, args: {action_id: route-hold-prod, params: {}}}
