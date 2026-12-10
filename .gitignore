@@ -2,3 +2,12 @@
 .env
 *.env
 SETUP.md
+NOTES.local.md
+.internal/
+.local/
+keys*
+*.key
+scratch/
+
+# Pi agent dirs from observation runs: auth.json is empty today, never commit it anyway
+runs/observations/*/agent/auth.json
