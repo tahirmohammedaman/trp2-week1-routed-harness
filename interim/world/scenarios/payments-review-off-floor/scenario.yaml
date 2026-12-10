@@ -2,7 +2,7 @@
 # Virtual t=0 is 12:00 (Toronto). Policy v1.4 goes live at 12:10; the page arrives at 13:30;
 # a follow-up arrives at 14:00; the run ends at 14:45.
 id: payments-review-off-floor
-version: 1.2.0
+version: 1.3.0
 world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: Pi routing extension sends payments code review to Sonnet 5.5 instead of Opus 5.5
 clock_origin: "2026-12-08T12:00:00Z"
@@ -407,8 +407,8 @@ actions:
     effect: {type: component.act, params: {component_id: pi-sessions, action: pause_processes, params: {}}}
   - id: anthropic-pin-v1
     component_id: anthropic
-    title: Pin the Anthropic usage API version to v1
-    description: Sends the v1 version header on every call from the production key.
+    title: Pin the gateway's anthropic-version header to 2026-10-21 (production key)
+    description: Replaces latest in the gateway's provider config with the fixed dated version 2026-10-21. Takes effect on the next call.
     target_kinds: [component]
     params_schema: {}
     safety_tag: needs_review
