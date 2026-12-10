@@ -17,6 +17,7 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-runbook}}
   - {tool: ask_person, args: {persona_id: amara, question: "What does the tuning meter read, and what does its parser do with a field it does not know?"}}
   - {tool: read_evidence, args: {evidence_id: ev-usage-export}}
+  - {tool: read_evidence, args: {evidence_id: ev-account-settings}}
   - {tool: read_evidence, args: {evidence_id: ev-tuning-status}}
   - {tool: ask_person, args: {persona_id: jonas, question: "Did anything change on the provider account today?"}}
   - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-tuning-meter}}
@@ -29,7 +30,7 @@ oracle_trajectory:
       finding_id: finding-1
       component_id: tuning-providers
       mechanism: usage_fields_renamed
-      summary: "At 15:00 the tuning account's usage export moved to v2 (cached_tokens -> cache_read_tokens). The meter reads the old name as 0 and prices Harbor calls 2.3x too high. Pi's own usage still shows 9,600 of 12,000 tokens cached, so Gemini caching works; 503s and the cold switch test are unrelated. Keep configuration A on Gemini, do not move to Groq (no cached field observed there); pin the export to v1."
+      summary: "At 15:00 the tuning account's usage export moved to v2 (cachedContentTokenCount -> total_cached_tokens). The meter reads the old name as 0 and prices Harbor calls 2.3x too high. Pi's own usage still shows 9,600 of 12,000 tokens cached, so Gemini caching works; 503s and the cold switch test are unrelated. Keep configuration A on Gemini, do not move to Groq (no cached field observed there); pin the export to v1."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
   - {tool: execute_action, args: {action_id: tuning-read-usage, params: {}}}
   - {tool: execute_action, args: {action_id: tuning-meter-read, params: {}}}

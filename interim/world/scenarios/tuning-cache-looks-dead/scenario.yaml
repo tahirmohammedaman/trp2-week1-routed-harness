@@ -9,15 +9,18 @@
 # traffic rows (ev-pi-usage, ev-usage-export) use the world's Harbor call shape (12k in, 80% cached, 600 out).
 # The v1->v2 usage-export switch itself is fictional.
 id: tuning-cache-looks-dead
-version: 1.1.0
+version: 1.2.0
 world: {id: software/copperline-agent-platform, version: 1.1.0}
-title: The tuning lane says Gemini stopped caching
+title: Gemini implicit context caching looks dead on the Pi tuning lane (Gemini 3.8 Flash usage meter shows 0 cached tokens)
 clock_origin: "2026-12-09T14:30:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's agent platform (Pi + the copperline-route routing plugin), tooling-oncall
+    on_call_for: >-
+      Copperline's tuning lane: Harbor benchmark runs of Pi coding agent 1.8.0 on Gemini 3.8 Flash (free tier,
+      implicit context caching on prefixes of 4,096+ tokens), routed by the copperline-route extension, with a
+      usage meter that prices each call from the provider account's usage export; tooling-oncall
     now: "16:00"
     deadline: "17:00"
     nothing_paged: true
@@ -35,6 +38,7 @@ brief:
       If caching is dead, the configuration A baseline is priced wrong and the free-tier budget ($10 a day)
       runs out before the runs finish. I am about to move the tuning lane to Groq gpt-oss-20b, which is
       documented to cache for 2 hours.
+    attachments: [ev-runbook, ev-wiki-observed, ev-wiki-caching]
     ask: Is Gemini caching broken, and should I move the tuning runs to Groq before tonight's batch?
 duration_virtual_ms: 9000000
 seed_policy: {fixed: 3307}
@@ -124,7 +128,7 @@ personas:
     tone: Laconic. Facts only.
     knowledge_scope: [f-301, f-302]
     facts:
-      - {id: f-301, text: "The tuning-lane provider account got a notice: its usage export switched to schema v2 at 15:00 unless pinned. We never pinned it."}
+      - {id: f-301, text: "The tuning account got a provider email this morning about API versions and the usage export; I only read the subject line. We never pinned anything on that account."}
       - {id: f-302, text: "The 503s today were the provider's 'high demand' errors on Gemini 3.8 Flash; Pi retried once automatically and the call completed. They slow runs down but do not change what a call reports as cached."}
     disclosure:
       - {fact_id: f-301, when_asked_about: [notice, export, schema, version, account, pin]}
@@ -211,11 +215,27 @@ evidence:
       name: static.lines
       params:
         lines:
-          - '14:43:08 {"model":"gemini-3.8-flash","prompt_tokens":12010,"cached_tokens":9600,"completion_tokens":604}'
-          - '14:58:51 {"model":"gemini-3.8-flash","prompt_tokens":11998,"cached_tokens":9600,"completion_tokens":588}'
-          - '15:12:40 {"model":"gemini-3.8-flash","input_tokens":11998,"cache_read_tokens":9600,"output_tokens":590}'
-          - '15:31:05 {"model":"gemini-3.8-flash","input_tokens":12002,"cache_read_tokens":9600,"output_tokens":611}'
-        note: The meter maps prompt_tokens, cached_tokens, completion_tokens.
+          - '14:43:08 {"model":"gemini-3.8-flash","usageMetadata":{"cachedContentTokenCount":9600}}'
+          - '14:58:51 {"model":"gemini-3.8-flash","usageMetadata":{"cachedContentTokenCount":9600}}'
+          - '15:12:40 {"model":"gemini-3.8-flash","usage":{"total_cached_tokens":9600}}'
+          - '15:31:05 {"model":"gemini-3.8-flash","usage":{"total_cached_tokens":9600}}'
+        note: >-
+          Sample trimmed to the model and the cached-token field (other usage fields omitted). The meter reads
+          cached input from usageMetadata.cachedContentTokenCount, the Gemini REST name.
+  - id: ev-account-settings
+    component_id: tuning-providers
+    kind: log
+    title: Tuning provider account settings and audit trail (free-tier project)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "usage export: enabled, destination tuning-meter webhook, created 2026-11-20 by Jonas Berg"
+          - "usage export API version: not pinned (follows the account default)"
+          - "audit 2026-12-09 15:00:00 account default API version changed by provider: Gemini API -> Interactions API usage format"
+          - "audit 2026-12-09 15:00:02 usage export: first record in the new format delivered"
+          - "keys: tuning-1, tuning-2, tuning-3 (rate limits apply per project, not per key)"
   - id: ev-provider-errors
     component_id: egress-gateway
     kind: log
