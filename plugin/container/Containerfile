@@ -1,0 +1,6 @@
+# Pinned Pi runtime for observation runs. Never mount $HOME or real credentials.
+FROM docker.io/library/node:22-bookworm-slim@sha256:d20a7b8b4184bf74fe77499b5460a3d69e582bc733d50287e40c3fe791764851
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates jq && rm -rf /var/lib/apt/lists/*
+RUN npm install -g @earendil-works/pi-coding-agent@1.8.0 && pi --version
+WORKDIR /work
+ENTRYPOINT ["pi"]
