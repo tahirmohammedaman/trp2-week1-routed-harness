@@ -125,27 +125,44 @@ spend is not real, and the switch breaks the review floors for everyone.
 
 ---
 
-## C4: The canary only Harbor heard (plugin-caused; Harbor canary; see ADMISSION.md for status)
+## C4: The canary only ring 0 heard (plugin-caused; Harbor B ring-0 canary; admitted on the third design)
 
-**Symptom.** Since the 09:00 canary, every Harbor call costs about 2.4x, as it did yesterday. But the meter is
-pinned to v1 *and* Gemini's own usage shows 0 cached too. The same plugin build rolls out to every production image
-at 12:00.
+**Symptom.** Since about 09:00 the Harbor B meter climbs about 6.4 cents a minute instead of about 3.8, on the
+same sweep with the same call count. It looks like yesterday's meter scare, but the meter is pinned to v1, and
+Gemini's own usage page for project `harbor-b-2` (ring 0) stopped gaining cached tokens at 09:00. `harbor-b-1`
+(the control pool) looks normal. The same plugin build rolls out to every production image at 12:00.
+
+**Setting (world 1.1.0).** Harbor B runs two pools of 2 processes on two Google projects, because free-tier limits
+apply per project (Gemini rate limits, documented). Pool 1 (control) runs the current build, 0.4.1. Pool 2 (ring 0)
+gets every new build first. Both stream usage into one meter. A warm call costs about $0.0048, a cold one about
+$0.0113 (Gemini pricing).
 
 **Chain.**
-1. The cost is real this time: the meter and the provider agree, while volume and routing tiers are unchanged.
-2. From 09:04 every decision record shows `cache_read` 9,600 → 0 **and a different `system_sha` on every call**. Before, `system_sha` was constant within the session.
+1. The cost is real this time: the meter and the provider agree, and volume and tiers are unchanged in both pools. Only ring 0's project lost its cache.
+2. From 09:04 every ring-0 decision record shows `cache_read` 9,600 → 0 **and a different `system_sha` on every call**. Before, and in the control pool all along, `system_sha` is constant.
 3. Priya ran a control test: a 0.4.1 container gets 9,600 cached on its 2nd call, while a 0.5.0 container gets 0 every time.
-4. The gateway sample and the changelog show the cause. 0.5.0 prepends `[copperline-route <decision id> <time> tier …]` to the **start of the system prompt** in `before_agent_start`. Pi allows this: `BeforeAgentStartEventResult.systemPrompt` (D).
+4. The gateway sample and the changelog show the cause. 0.5.0 prepends `[copperline-route <decision id> <time> tier …]` to the **start of the system prompt** in `before_agent_start`. Pi allows this: `BeforeAgentStartEventResult.systemPrompt`, "Replace the complete system prompt for this turn" (D).
 5. Caching is prefix matching. Gemini: "The first token that differs … breaks the cache for everything after it". Anthropic: system changes invalidate the system level and everything after it (D). A per-call value at the top means **nothing can ever be cached again**.
 6. CI's replay checks model and tier choices, not prefixes or cost.
 
 **Root cause.** The plugin build puts a per-call value inside the cached prefix. In the simulator this is
-`harbor-runs` / `prompt_prefix_changed`, because the prompt is assembled in the runner component.
+`harbor-b-ring0` / `prompt_prefix_changed`, because the prompt is assembled in the runner component.
 
 **Fix and containment.**
-- Hold the 12:00 production rollout. In production it would take the lane from about $70 to about $360 an hour; we simulated that before reworking the scenario.
-- Pause the Harbor canary (it can't be re-imaged mid-sweep).
+- Hold the 12:00 production rollout. In production it would take the lane from about $70 to about $360 an hour (simulated on the production lane).
+- Pause ring 0 (it can't be re-imaged mid-sweep). The control pool keeps the sweep going.
 - Ship 0.5.1 with the banner moved after the last cache breakpoint, or into a log.
+
+**How the grader knows it's fixed.** The fix check reads the Harbor B meter's last parsed record:
+`state.record_cached > 0`. This is a simulator detail worth explaining if asked:
+- **Healthy:** 9,600.
+- **Broken at the page:** 0. Each minute ring 0's cold record is metered last.
+- **Ring 0 paused:** 9,600 again, because only control records arrive.
+- **Both pools paused:** 0. Stopping everything does not count as a fix.
+- **Why this check and not the others we tried:**
+  - "Harbor is paused" failed `noop_no_drift`, because a healthy Harbor is not paused.
+  - A daily-spend threshold can't work, because spend only grows during the day, so the page and the end can't be told apart.
+  - The meter's 5-minute window reads 0 in the simulator.
 
 **Decoys.**
 - **Yesterday's postmortem** ("the meter misread v2"). Cleared by: the v1 pin is in place and the provider agrees.
@@ -158,7 +175,8 @@ at 12:00.
 - Re-pinning v1 (yesterday's fix) is harmless but useless. It's the "it's the same as yesterday" trap.
 
 **Simplifications.**
-- The simulator cannot undo a prompt change, so "fixed" is modelled as "the canary sweep is paused". The rollout hold is in the oracle but has no state check.
+- The simulator cannot undo a prompt change, so "fixed" is modelled as "ring 0 is paused and the meter sees cached tokens again". The rollout hold is in the oracle but has no state check.
+- The fix check uses the meter's *last* record, which depends on the order the simulator meters the two pools each minute. We confirmed that order in simulation (ring 0 last) rather than relying on it in principle.
 - The control test and the gateway lines are static evidence (F, shaped on our observed record fields).
 
 **Router implications.** This is why the plugin records `system_sha` and `history_sha` on every call.
