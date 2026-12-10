@@ -1,6 +1,6 @@
 # Handoff prompt: TRP2 Week 1 Interim ("A World Where Routing Fails")
 
-Paste everything below the line into a fresh Claude Code session started in the root of my Week 1
+Paste everything below the line into (or tell a fresh session to read this file from) a fresh Claude Code session started in the root of my Week 1
 repository. Before you paste it:
 
 - the original challenge documents should be in `docs/specs/originals/`;
@@ -159,6 +159,42 @@ the specs and the live platform, and any open questions. **Ask before building.*
     which variable names you need.
 - Pin images and versions (e.g. a specific `node:22` tag and the exact Pi version), and record them in
   the working notes and the observation folders.
+
+## Setup state and API keys (already decided; do not re-ask)
+
+- Setup is complete: swan MCP is authenticated and bound to the assignment; skills
+  `simhours-world-author` and `simhours-scenario-author` are in `~/.claude/skills/`; the repo is
+  initialised (private GitHub remote `origin`, branch `main`); specs are in `docs/specs/`.
+- This session runs **inside the toolbox** (`fedora-toolbox-43`). `pandoc`, `jq`, `gh`, `git`, `python-docx`
+  and `openpyxl` are installed, so the `.docx`/`.xlsx` originals are readable. `sudo` needs a password:
+  don't try `sudo dnf`; ask me if a system package is needed. Host podman works via
+  `flatpak-spawn --host podman`.
+- `SETUP.md` is local-only and gitignored. Don't commit it.
+- **I have no paid API access and cannot spend money.** I'm on a Claude Pro subscription, which does
+  not include API access, and my subscription login must never go into a Pi container. Use **free tiers
+  only**: no Anthropic, OpenAI, DeepSeek or xAI keys. Candidate providers:
+  - **Gemini** (`GEMINI_API_KEY`): implicit caching, reports `cachedContentTokenCount`. Rate-limited,
+    so keep call volume low.
+  - **Groq** (`GROQ_API_KEY`): free tier, some models support prompt caching and report `cached_tokens`.
+    Verify per model in its docs.
+  - Optional **OpenRouter** (`OPENROUTER_API_KEY`) for plumbing tests only. Its `:free` models are not
+    reliable for cache accounting.
+  - Nvidia NIM is not wanted (no cache-token reporting as far as I know). Verify any provider's current
+    free-tier terms and cache fields in its docs before relying on them.
+- The "≥ 3× price gap" rule can't come from real spend (everything costs $0). Use the providers'
+  **published list prices** for the price gap and the stay-vs-switch estimator, and still check the
+  estimator against the usage the provider reports. Record the list prices and their sources.
+- **Key rotation.** I will put several keys per provider in `~/.config/trp2/keys.env` (chmod 600,
+  outside the repo), numbered, e.g. `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`,
+  `GROQ_API_KEY_1`, `GROQ_API_KEY_2`, … (from separate projects, to spread the rate limits). Rules:
+  - Never print, cat, log or commit values. Count and list variable **names** only
+    (e.g. `grep -o '^[A-Z_0-9]*' ~/.config/trp2/keys.env`).
+  - Build a small rotation helper into the harness: on a 429 / quota error from one key, move to the
+    next numbered key for that provider, with backoff, and log only the key index (never the value).
+  - Pass the file to containers with `--env-file`; the container gets only the keys it needs, and the
+    code inside reads the numbered variables.
+  - Tell me which variable names you expect, and how many keys per provider are worth supplying.
+- Don't commit anything without asking, don't push and don't submit, as in the rules above.
 
 ## Internal working notes (gitignored)
 
