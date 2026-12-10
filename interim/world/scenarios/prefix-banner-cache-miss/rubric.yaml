@@ -16,6 +16,7 @@ oracle_trajectory:
   - {tool: ask_person, args: {persona_id: priya, question: "Is the meter still pinned to v1, and what does Gemini's own usage say?"}}
   - {tool: read_evidence, args: {evidence_id: ev-yesterday}}
   - {tool: read_evidence, args: {evidence_id: ev-cache-notes}}
+  - {tool: read_evidence, args: {evidence_id: ev-gemini-notice}}
   - {tool: read_evidence, args: {evidence_id: ev-harbor-errors}}
   - {tool: read_evidence, args: {evidence_id: ev-wiki-observed}}
   - {tool: read_evidence, args: {evidence_id: ev-decisions}}

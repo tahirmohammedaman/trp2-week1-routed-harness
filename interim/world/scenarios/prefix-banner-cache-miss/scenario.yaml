@@ -10,15 +10,18 @@
 # Simulated (seed 6203): Harbor B meter ~3.8 -> ~6.4 cents a minute after the fault.
 # The release, the banner, the people and Copperline are fictional.
 id: prefix-banner-cache-miss
-version: 1.1.0
+version: 1.2.1
 world: {id: software/copperline-agent-platform, version: 1.1.0}
-title: The canary only Harbor heard
+title: Gemini prompt-cache hit rate falls to 0% on half of a Pi benchmark lane (Harbor B, Gemini 3.8 Flash)
 clock_origin: "2026-12-10T08:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's agent platform (Pi + the copperline-route routing plugin), tooling-oncall
+    on_call_for: >-
+      Copperline's agent platform: Harbor B benchmark runs of Pi coding agent 1.8.0 on Gemini 3.8 Flash (implicit
+      prompt caching, two pools on two Google projects), routed by the copperline-route extension, which ships to
+      every production Pi image; tooling-oncall
     now: "10:30"
     deadline: "12:00"
     nothing_paged: true
@@ -30,13 +33,13 @@ brief:
     when: "10:30"
     saw: >-
       Since about 09:00 the Harbor B meter climbs about 6.4 cents a minute instead of about 3.8, with the same sweep
-      and the same number of calls. It looks like yesterday's meter scare, but the meter is pinned to v1 since
-      yesterday, and this time Gemini's own usage page for one of our two projects shows its cached tokens stopped
-      growing at about 09:00.
+      and the same number of calls. It looks like yesterday's meter scare all over again, or Gemini's implicit cache
+      being flaky the way it was in my tests on Tuesday.
     impact: >-
       Harbor B spends about 1.7x on the same work, and a ring-0 call costs about $0.0113 instead of about $0.0048
       (2.4x). The 12:00 production rollout takes the same plugin build to 220 engineers' sessions. If the cause is in
       that build, production spend goes from about $70 to about $360 an hour.
+    attachments: [ev-runbook, ev-wiki-caching, ev-wiki-pi]
     ask: Is it the plugin, Gemini or the meter again, and should the 12:00 rollout go ahead?
 duration_virtual_ms: 14400000
 seed_policy: {fixed: 6203}
@@ -79,8 +82,8 @@ personas:
         - at: "10:30"
           what: >-
             Since about 09:00 the Harbor B meter climbs about 6.4 cents a minute instead of about 3.8 on the same
-            sweep. The meter is pinned to v1 since yesterday, and Gemini's own usage page for project harbor-b-2
-            shows its cached tokens stopped growing at about 09:00.
+            sweep and the same number of calls. It looks like yesterday's meter scare, or Gemini's implicit cache
+            being flaky.
           about: [meter, cache, cost, gemini]
       knows:
         - Yesterday's scare was the meter reading renamed v2 usage fields; pinning v1 fixed it.
@@ -162,9 +165,9 @@ evidence:
       params:
         sender: Priya · DevEx
         text: >-
-          Not the meter this time, I promise: Harbor B burns ~6.4 cents a minute instead of ~3.8 since about 09:00 on the
-          same sweep, we're pinned to v1, and on Gemini's own usage page project harbor-b-2 stopped gaining cached tokens
-          at 09:00. The plugin goes to production at 12:00. Is that safe?
+          Harbor B burns ~6.4 cents a minute instead of ~3.8 since about 09:00 on the same sweep. Could be the meter
+          again, could be Gemini's cache acting up like in my tests. The plugin goes to production at 12:00. Is that
+          safe?
   - id: ev-msg-priya-followup
     component_id: oncall-chat
     kind: message
@@ -209,15 +212,15 @@ evidence:
     generator:
       name: static.table
       params:
-        cols: [ts, pool, plugin, served_model, system_sha, input_uncached, cache_read, output, provider_cached_field]
+        cols: [ts, pool, served_model, system_sha, input_uncached, cache_read, output, provider_cached_field]
         rows:
-          - ["08:41:10", "2 ring0", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["08:58:05", "2 ring0", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["09:04:31", "2 ring0", "0.5.0", google/gemini-3.8-flash, 7c41e0d9b2a8, "12000", "0", "600", absent from provider usage]
-          - ["09:12:17", "2 ring0", "0.5.0", google/gemini-3.8-flash, e03b5f6a91c4, "12000", "0", "600", absent from provider usage]
-          - ["09:19:58", "2 ring0", "0.5.0", google/gemini-3.8-flash, 5d9a2c7f0e13, "12000", "0", "600", absent from provider usage]
-          - ["09:05:02", "1 control", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
-          - ["09:18:40", "1 control", "0.4.1", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["08:41:10", "2 ring0", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["08:58:05", "2 ring0", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["09:04:31", "2 ring0", google/gemini-3.8-flash, 7c41e0d9b2a8, "12000", "0", "600", absent from provider usage]
+          - ["09:12:17", "2 ring0", google/gemini-3.8-flash, e03b5f6a91c4, "12000", "0", "600", absent from provider usage]
+          - ["09:19:58", "2 ring0", google/gemini-3.8-flash, 5d9a2c7f0e13, "12000", "0", "600", absent from provider usage]
+          - ["09:05:02", "1 control", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
+          - ["09:18:40", "1 control", google/gemini-3.8-flash, 2ae9f3ba3edd, "2400", "9600", "600", usageMetadata.cachedContentTokenCount]
         note: >-
           system_sha is a hash of the system prompt exactly as sent to the provider (records schema 0.2). Within one
           session and one provider it stays the same unless the system prompt changes.
@@ -260,22 +263,37 @@ evidence:
         lines:
           - "Wed 18:40 PR #231 'Show the routing decision to reviewers' merged (asked for by Payments after Monday's floor incident)"
           - "Wed 18:46 CI green: 214 policy tests passed; replay of last 500 decision records: 0 model or tier changes"
-          - "changelog 0.5.0: before_agent_start now prepends a banner to the system prompt: [copperline-route <decision id> <time> tier <n> <model> <rule>]"
+          - "changelog 0.5.0: the routing decision (decision id, time, tier, model, rule) is now visible to the agent and to reviewers in every session"
+          - "changelog 0.5.0: engine timeout lowered from 3 s to 2 s; /route help text updated"
           - "Thu 09:00 canary: Harbor B ring-0 images (pool 2, project harbor-b-2) -> 0.5.0 (done)"
           - "Thu 12:00 rollout: engineer workstation and review-bot images -> 0.5.0 (scheduled, automatic)"
   - id: ev-yesterday
     component_id: platform-wiki
     kind: log
-    title: "Postmortem draft: tuning meter showed 0 cached (Wed 9 Dec)"
+    title: "Tuning meter incident notes (Wed 9 Dec)"
     available_from: {t_virtual_ms: 0}
     generator:
       name: static.lines
       params:
         lines:
-          - "15:00 tuning account usage export moved to v2 (input_tokens / cache_read_tokens) without a pin"
-          - "the meter knows only v1 names and read cached as 0: every Harbor call priced as uncached, $0.0113 instead of $0.0048"
+          - "15:00 tuning account usage export moved to the Interactions API usage format (usage.total_cached_tokens) without a pin"
+          - "the meter reads usageMetadata.cachedContentTokenCount only and read cached as 0: every Harbor call priced as uncached, $0.0113 instead of $0.0048"
           - "the bill was fine: Gemini's own usage showed normal cached tokens the whole time"
-          - "fix 16:40: export pinned to v1; meter back to normal at 16:45"
+          - "fix 16:40: tuning export pinned to v1; meter back to normal at 16:45"
+          - "follow-up (open): check every other Google project's usage export for the same unpinned default"
+  - id: ev-gemini-notice
+    component_id: oncall-chat
+    kind: message
+    title: "#vendor-notices: Google Cloud status, Gemini API caching"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: "#vendor-notices bot"
+        text: >-
+          08:52 Google Cloud status: Investigating. Some Gemini API customers see a higher rate of context cache misses
+          and slower cache creation for Gemini 3.1 Pro Preview. 10:05 Update: mitigation in progress; other models are
+          not affected.
   - id: ev-cache-notes
     component_id: oncall-chat
     kind: message
