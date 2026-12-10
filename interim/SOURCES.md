@@ -20,7 +20,21 @@ end. Quotes are verbatim.
 | Pi extension hooks (`before_agent_start`, `message_end`, `provider_stream_event`, `model_select`, `session_compact`), `pi.setModel()`, `pi.registerCommand()` (used for `/route`) | Pi extensions | documented; our plugin v0 uses them (observed working in Pi 1.8.0) | [H], [O4] |
 | `pi.setModel()` takes effect at the next LLM call | Pi extensions | **not documented** (the docs give no timing); **observed**: the next call was served by the requested model in every switch we made | [H], [O1], [O2], [O4] |
 | Pi prices calls from its own catalog, not the provider's bill (`cost.totalFromProvider: false`) | Pi | observed | [O0] |
+| Free-tier limits per project, so Harbor B runs two pools on two Google projects (`harbor-b-1`, `harbor-b-2`) | Gemini rate limits | the limit is documented [G]; the two-project layout is fictional | [G] |
 | Copperline, its 220 engineers, teams, budgets, dashboards, the policy file and its history | none | fictional | |
+
+**In the world itself (1.1.0).** Since 1.1.0 the sources are also inside Sim Hours, where players and the grader
+can read them:
+- **The world description** has a "Sources (documented, read 2026-12-09) and what we observed" section, with
+  every URL above and the observed facts.
+- **The platform wiki** (`platform-wiki`) holds four documents with the quotes:
+  - `kb-src-provider-caching`: [A]–[G], with worked call prices;
+  - `kb-src-pi-extensions`: [H];
+  - `kb-observed-pi-runs`: [O1], [O2], [O4] and [O5], one line per run folder;
+  - `kb-policy-md`: the policy rules the plugin implements.
+- **Every scenario** renders the relevant documents as evidence (`ev-wiki-*`), and its sealed milestones cite
+  them by wiki id and alias. To avoid leaking sealed text, the sealed halves cite aliases and wiki ids, never
+  full URLs or long quotes that also appear in public text.
 
 ## C1 `payments-review-off-floor` (plugin-caused)
 
@@ -53,7 +67,7 @@ end. Quotes are verbatim.
 | Harbor traffic shape in the scenario (12k input, 80% cached, 600 output, about 4 calls a minute) | none | the world's model of Harbor; the per-call numbers in `ev-pi-usage` and `ev-usage-export` follow it. The switch-test, Groq and 503 evidence use our observed numbers unchanged |
 | The tuning account's usage export moving to v2 at 15:00 | none | **fictional** (same mechanism family as C2, set on the lane we actually ran) |
 
-## C4 `prefix-banner-cache-miss` (plugin-caused, Harbor canary on the tuning lane)
+## C4 `prefix-banner-cache-miss` (plugin-caused, Harbor B ring-0 canary)
 
 | Mechanism | Alias | Status |
 |---|---|---|
@@ -65,6 +79,8 @@ end. Quotes are verbatim.
 | Gemini 503 "high demand" retried by Pi (`agent_end {willRetry: true}` → `auto_retry_start`) | none | **observed** [O4] [O5]; used as a decoy |
 | Release 0.5.0 with a routing banner, the canary schedule, Priya's control run, the gateway samples | none | **fictional**; the record fields shown (`system_sha`, `cache_read`, `provider_cached_field`) are the plugin's real record schema |
 | Production impact if shipped: about $70 → $360 an hour | Prompt caching prices A | simulated on the world's production lane (cached share 90% → 0); per call $0.0254 → $0.128 computed from [A] |
+| Harbor B call $0.0048 warm vs $0.0113 cold (12k prompt, 9.6k cached, 600 output); lane about 3.8 → 6.4 cents a minute when ring 0 loses its cache | Gemini pricing | per call computed from [D]; the lane rates simulated on world 1.1.0 (seed 6203) |
+| A canary ring (ring 0) that gets each plugin build before production, beside a control pool on the current build | none | **fictional** layout; it is the standard canary pattern, and it gives the incident a same-sweep comparison |
 
 ## Full references
 - [A] Prompt caching prices A: Anthropic, "Prompt caching", https://platform.claude.com/en/docs/build-with-claude/prompt-caching, accessed 2026-12-09. Quotes: "By default, the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the cached content is used."; "Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price."; "Cache hits and refreshes on Claude Opus 5.5 and Claude Sonnet 5.5 are priced at 0.05x the base input price."; price rows "Claude Opus 5.5 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok | $20 / MTok", "Claude Sonnet 5.5 | $2 | $2.50 | $4 | $0.10 | $10".
