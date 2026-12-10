@@ -5,7 +5,25 @@ The platform adds the handle prefix `tahirmohammedaman-` to every id; the files 
 without it. Everything was saved with `project_save_package` and checked with `project_scenario_check` over the
 Sim Hours MCP server. Times are the check's `finished_at`, in UTC and East Africa Time (EAT = UTC+3).
 
-## Current versions (scenarios 1.3.0 on world 1.1.0, Thursday 10 December 2026)
+## Current versions (1.4.0 for C1 and C4, 1.3.0 for C2 and C3, on world 1.1.0, Thursday 10 December 2026)
+
+Version 1.4 answers the attempt-1 grader's sealed-half feedback ("fairly linear", "signposted", "decoys clearly
+labelled"). The world (hash `sha256:707cb988…`) is unchanged.
+- **C1:** the action titles no longer name the cause. PR #212 is a larger readability diff, and the floor key
+  change is one line in it. Tomás asks for routing to be switched off before a 15:00 freeze. Each milestone
+  has two routes.
+- **C4:** the decision records no longer carry `system_sha`. The Google notice covers both pools, so only the
+  control pool clears it. Yesterday's notes no longer show the Harbor B pin as done. Lina, via Priya, asks for the
+  kill switch before 12:00.
+
+| # | Scenario (version) | Result | Passed at | Check job | Report id | Scenario hash |
+|---|---|---|---|---|---|---|
+| C1 | `payments-review-off-floor` (1.4.0) | **admitted** | 13:33:46 UTC (16:33:46 EAT) | `3c19b2db-39a5-4870-b77f-1033f8e24146` | `01a26028-f356-71b4-b109-d671a99f7ae4` | `sha256:e2d57da1613f733217250cad96f3cd38de5606cc41c1cbfd5242dba1dba10aa7` |
+| C2 | `budget-alarm-cache-blind` (1.3.0) | **admitted** | 10:54:28 UTC (13:54:28 EAT) | see 1.3 table | `01a25f97-1c49-70b4-a3a6-0d905a670ef3` | `sha256:a01134321052fe6a2bb16b09b31fa80c45f6ec759ec0c8b9fe04c37a3f2e3d5a` |
+| C3 | `tuning-cache-looks-dead` (1.3.0) | **admitted** | 10:58:38 UTC (13:58:38 EAT) | see 1.3 table | `01a25f9a-ec29-708d-bac1-f857e3917de0` | `sha256:98d7f2ff4ee70539cde79c45dc1751cea72da4e1363ba3ebd7ff42afaddd4bc7` |
+| C4 | `prefix-banner-cache-miss` (1.4.0) | **admitted** | 13:43:28 UTC (16:43:28 EAT) | `6a4cdc47-7a73-4d24-bf75-59e1caf2eb87` | `01a26031-d554-7247-a472-0f5d316ba2f2` | `sha256:d46f74b8aec2404f108e7c01dfc17fe09b4ae669a4386b4aebcec2867c2ba5d9` |
+
+## Previous versions (scenarios 1.3.0 on world 1.1.0, Thursday 10 December 2026)
 
 Version 1.3 fixes the realism contradictions that the grader's lookups could find, on the unchanged world 1.1.0
 (hash `sha256:707cb988…`). Vendor pages were re-read on 10 December (SOURCES.md [I]–[L]).

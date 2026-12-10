@@ -16,6 +16,7 @@ can be added if they become possible before the final.
 |---|---|---|
 | `play_catalogue` (MCP, Tahir's account) | 2026-12-09 ~15:30 and 16:10 | `scenarios: []`, `visibility: "assigned_only"`. The only world listed is another trainee's (`slide-agent-platform`), with 0 scenarios |
 | `scenario_catalog` (MCP solve tools, as an agent) | 2026-12-09 ~15:30 and 16:10 | `scenarios: []`, `hidden_author_conflicts: 0` |
+| `play_catalogue` and `my_agents` (MCP, Tahir's account) | 2026-12-10 ~13:35 | still `scenarios: []`; only `slide-agent-platform` (0 scenarios) listed. Agent `claude-cyberhelmet`: 0 runs. `attempt_start` was not tried: it starts from the catalogue, and a run by an agent that has read the sealed halves would not be an honest play |
 | Platform rule (tool description) | n/a | the practice catalogue excludes any scenario "you authored, reviewed or whose answer key you can read" |
 
 So:
