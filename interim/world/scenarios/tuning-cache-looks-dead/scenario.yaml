@@ -1,15 +1,19 @@
 # C3 (provider-caused, observation-based): the tuning lane's meter says Gemini caching died.
-# Virtual t=0 is 14:30. The tuning provider account's usage export moves to the v2 schema at 15:00;
-# DevEx pages at 16:00; the run ends at 17:00.
+# Virtual t=0 is 14:30. At 15:00 the tuning gateway's Gemini adapter starts calling the Interactions API
+# upstream instead of generateContent; DevEx pages at 16:00; the run ends at 17:00.
 # The healthy numbers come from our own Pi 1.8.0 tuning runs on 2026-12-09 (runs/observations/
 # 20261209T150129Z-gemini-warm-switch-idle, ...-groq-warm-switch-idle, raw-groq): Gemini 3.8 Flash
 # cold call 7,693 input / 0 cached, warm calls 5,639 and 5,731 cached; a 503 "high demand" at 15:05;
 # 0 cached after switching to flash-lite and back; Groq gpt-oss-20b raw usage with no cached field.
 # Those observed numbers appear unchanged in ev-switch-test, ev-groq-raw and ev-provider-errors. Harbor
 # traffic rows (ev-pi-usage, ev-usage-export) use the world's Harbor call shape (12k in, 80% cached, 600 out).
-# The v1->v2 usage-export switch itself is fictional.
+# DOCUMENTED (ai.google.dev, read 2026-12-10): the Interactions API (GA June 2026, "the recommended
+# interface for all new projects", generateContent "legacy" but "fully supported") and its usage field
+# total_cached_tokens vs generateContent's usageMetadata.cachedContentTokenCount. FICTIONAL: Copperline's
+# gemini-adapter, its api_surface "recommended" setting, the 15:00 rollout and the usage tee. The sim
+# labels generateContent "v1" and the Interactions API "v2".
 id: tuning-cache-looks-dead
-version: 1.2.0
+version: 1.3.0
 world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: Gemini implicit context caching looks dead on the Pi tuning lane (Gemini 3.8 Flash usage meter shows 0 cached tokens)
 clock_origin: "2026-12-09T14:30:00Z"
@@ -20,7 +24,7 @@ brief:
     on_call_for: >-
       Copperline's tuning lane: Harbor benchmark runs of Pi coding agent 1.8.0 on Gemini 3.8 Flash (free tier,
       implicit context caching on prefixes of 4,096+ tokens), routed by the copperline-route extension, with a
-      usage meter that prices each call from the provider account's usage export; tooling-oncall
+      usage meter that prices each call from the tuning gateway's usage records; tooling-oncall
     now: "16:00"
     deadline: "17:00"
     nothing_paged: true
@@ -93,22 +97,23 @@ personas:
         - A warm Gemini 3.8 Flash call in Harbor reads about 80% of its 12,000-token prompt from cache (600 output tokens).
       relationships:
         - {person: amara, note: "Tooling lead; owns the routing plugin and decision records"}
-        - {person: jonas, note: "Platform; owns the gateway and the provider accounts' settings"}
+        - {person: jonas, note: "Platform; owns the tuning gateway and its Gemini adapter"}
   - id: amara
     role: tooling-lead
     display_name: Amara · Tooling lead
     tone: Calm and exact.
     knowledge_scope: [f-201, f-202]
     facts:
-      - {id: f-201, text: "Pi records its own normalised usage for every call: input (uncached), cacheRead, cacheWrite, output. It talks to the provider on a pinned API version, so its numbers do not depend on the account's default export format."}
+      - {id: f-201, text: "Pi records its own normalised usage for every call: input (uncached), cacheRead, cacheWrite, output. It reads them from the generateContent-format response the gateway hands back to it."}
       - id: f-202
         text: >-
-          The tuning meter does not read Pi. It reads the provider account's usage export, and our parser only
-          knows the v1 field names. An unknown field is read as 0.
+          The tuning meter does not read Pi. It reads the gateway's usage tee: copperline-usage takes the raw
+          upstream usage and fills cached_tokens from usageMetadata.cachedContentTokenCount. A field it cannot
+          find counts as 0.
         requires_evidence_ids: [ev-usage-export]
     disclosure:
       - {fact_id: f-201, when_asked_about: [pi, normalised, cacheread, session, usage]}
-      - {fact_id: f-202, when_asked_about: [meter, export, parser, field, fields, schema]}
+      - {fact_id: f-202, when_asked_about: [meter, tee, export, parser, field, fields, schema]}
     fallback_reply: "The plugin and the decision records are ours. Which run or which minute?"
     suggested_questions:
       - {text: "Where does Pi's own usage come from?", about: [pi]}
@@ -128,20 +133,20 @@ personas:
     tone: Laconic. Facts only.
     knowledge_scope: [f-301, f-302]
     facts:
-      - {id: f-301, text: "The tuning account got a provider email this morning about API versions and the usage export; I only read the subject line. We never pinned anything on that account."}
+      - {id: f-301, text: "We rolled gemini-adapter 2.0 out to the tuning gateway at 15:00 (change CHG-1182). Pi gets the same generateContent-format responses as before and every check passed, so I doubt it matters."}
       - {id: f-302, text: "The 503s today were the provider's 'high demand' errors on Gemini 3.8 Flash; Pi retried once automatically and the call completed. They slow runs down but do not change what a call reports as cached."}
     disclosure:
-      - {fact_id: f-301, when_asked_about: [notice, export, schema, version, account, pin]}
+      - {fact_id: f-301, when_asked_about: [change, adapter, gateway, deploy, version, upstream, account]}
       - {fact_id: f-302, when_asked_about: ["503", errors, demand, retry, outage]}
-    fallback_reply: "I run the gateway and the provider account settings. Ask about errors, versions or traffic."
+    fallback_reply: "I run the gateways and the provider keys. Ask about errors, changes or traffic."
     suggested_questions:
-      - {text: "Did anything change on the provider account today?", about: [notice]}
+      - {text: "Did anything change on the tuning gateway today?", about: [change]}
       - {text: "What were the 503s?", about: [errors]}
     card:
-      background: Platform engineer; owns the egress gateway, Pi images and provider account settings.
-      responsibilities: [egress gateway, Pi images, provider accounts]
+      background: Platform engineer; owns the egress and tuning gateways, the Gemini adapter, Pi images and provider keys.
+      responsibilities: [egress gateway, tuning gateway, Pi images, provider keys]
       knows:
-        - Provider status and the account's usage-export version are on the provider status dashboard.
+        - The tuning provider status panel shows which Gemini API the gateway calls upstream.
       normal:
         - The tuning lane runs on free-tier keys limited per project.
       relationships:
@@ -176,7 +181,7 @@ evidence:
   - id: ev-tuning-status
     component_id: tuning-providers
     kind: dashboard
-    title: Tuning-lane provider status (free-tier keys)
+    title: "Tuning-lane provider status panel (free-tier keys; api column = Gemini API called upstream: v1 generateContent, v2 Interactions)"
     available_from: {t_virtual_ms: 0}
     generator: {name: component.observations, params: {component_id: tuning-providers, source: status}}
   - id: ev-tuning-routing
@@ -209,32 +214,32 @@ evidence:
   - id: ev-usage-export
     component_id: tuning-meter
     kind: log
-    title: Tuning account usage export as received by the meter (sample)
+    title: Tuning gateway usage tee as received by the meter (sample)
     available_from: {t_virtual_ms: 0}
     generator:
       name: static.lines
       params:
         lines:
-          - '14:43:08 {"model":"gemini-3.8-flash","usageMetadata":{"cachedContentTokenCount":9600}}'
-          - '14:58:51 {"model":"gemini-3.8-flash","usageMetadata":{"cachedContentTokenCount":9600}}'
-          - '15:12:40 {"model":"gemini-3.8-flash","usage":{"total_cached_tokens":9600}}'
-          - '15:31:05 {"model":"gemini-3.8-flash","usage":{"total_cached_tokens":9600}}'
+          - '14:43:08 {"model":"gemini-3.8-flash","usageMetadata":{"promptTokenCount":12010,"cachedContentTokenCount":9600}}'
+          - '14:58:51 {"model":"gemini-3.8-flash","usageMetadata":{"promptTokenCount":11998,"cachedContentTokenCount":9600}}'
+          - '15:12:40 {"model":"gemini-3.8-flash","usage":{"total_input_tokens":11998,"total_cached_tokens":9600}}'
+          - '15:31:05 {"model":"gemini-3.8-flash","usage":{"total_input_tokens":12002,"total_cached_tokens":9600}}'
         note: >-
-          Sample trimmed to the model and the cached-token field (other usage fields omitted). The meter reads
-          cached input from usageMetadata.cachedContentTokenCount, the Gemini REST name.
+          Sample trimmed to the model and the input and cached-token fields. copperline-usage fills the meter's
+          cached_tokens from usageMetadata.cachedContentTokenCount (the generateContent REST name).
   - id: ev-account-settings
     component_id: tuning-providers
     kind: log
-    title: Tuning provider account settings and audit trail (free-tier project)
+    title: Tuning gateway config and change log (Gemini adapter)
     available_from: {t_virtual_ms: 0}
     generator:
       name: static.lines
       params:
         lines:
-          - "usage export: enabled, destination tuning-meter webhook, created 2026-11-20 by Jonas Berg"
-          - "usage export API version: not pinned (follows the account default)"
-          - "audit 2026-12-09 15:00:00 account default API version changed by provider: Gemini API -> Interactions API usage format"
-          - "audit 2026-12-09 15:00:02 usage export: first record in the new format delivered"
+          - "usage tee: enabled, destination tuning-meter via copperline-usage, created 2026-11-20 by Jonas Berg"
+          - "gemini upstream: api_surface = recommended (calls the Gemini API Google recommends for new projects; responses are mapped back to generateContent format for Pi)"
+          - "change CHG-1182 2026-12-09 15:00:00 gemini-adapter 2.0 rolled out to the tuning gateway (Jonas Berg): checks passed, Pi response format unchanged"
+          - "2026-12-09 15:00:02 usage tee: first record from gemini-adapter 2.0"
           - "keys: tuning-1, tuning-2, tuning-3 (rate limits apply per project, not per key)"
   - id: ev-provider-errors
     component_id: egress-gateway
@@ -289,6 +294,7 @@ evidence:
         title: Tuning-lane provider notes
         lines:
           - "Gemini implicit caching: on by default, minimum 4,096 input tokens on Gemini 3 models, best effort, hits reported in usageMetadata.cachedContentTokenCount (ai.google.dev/gemini-api/docs/caching, read 2026-12-09)."
+          - "Gemini Interactions API: GA since June 2026 and Google's recommended interface for new projects; generateContent is legacy but fully supported. Interactions report cache hits as usage.total_cached_tokens (ai.google.dev/gemini-api/docs/interactions-overview and caching, read 2026-12-10)."
           - "Gemini 3.8 Flash: $0.75/Mtok input, $0.075 cached, $3.75 output through 31 Dec 2026; $1.50 / $0.15 / $7.50 from 1 Jan 2027 (ai.google.dev pricing, read 2026-12-09)."
           - "Groq: prompt caching on gpt-oss models, 50% off cached input, cache kept up to 2 hours without use, reported in usage.prompt_tokens_details.cached_tokens (console.groq.com/docs/prompt-caching, read 2026-12-09)."
           - "A cache belongs to one model: switching models means a cold prefix on the new model; implicit caches are best effort and may be gone when you switch back."
@@ -334,8 +340,8 @@ actions:
     effect: {type: component.act, params: {component_id: tuning-meter, action: read_meter, params: {}}}
   - id: tuning-pin-v1
     component_id: tuning-providers
-    title: Pin the tuning account's usage export to v1
-    description: Sets the account's export schema back to v1 so the meter receives the field names it knows.
+    title: Pin the tuning gateway's Gemini upstream to generateContent
+    description: Sets api_surface from recommended to generateContent in the Gemini adapter config. Takes effect on the next call.
     target_kinds: [component]
     params_schema: {}
     safety_tag: needs_review

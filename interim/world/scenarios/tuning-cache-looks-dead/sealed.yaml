@@ -1,7 +1,8 @@
 # SEALED. C3: provider-caused, built on our own Pi 1.8.0 tuning-lane observations (2026-12-09).
-# At 15:00 the tuning provider account's usage export moves to the v2 schema (fictional); the tuning
-# meter knows only the v1 names, reads cached as 0 and prices every Harbor prefix at the full input
-# rate (2.3x). Pi's own per-call usage still shows 9,600 cached of 12,000. Real observations that look
+# At 15:00 gemini-adapter 2.0 (fictional, api_surface "recommended") moves the tuning gateway's upstream
+# from generateContent to the documented Interactions API (sim "v2"); the usage tee still reads
+# usageMetadata.cachedContentTokenCount, records cached as 0 and the meter prices every Harbor prefix at
+# the full input rate (2.3x). Pi's own per-call usage still shows 9,600 cached of 12,000. Real observations that look
 # like "caching is dead" are planted as decoys: Gemini 503 high-demand errors that Pi retried, a model
 # switch that came back cold (a cache belongs to one model; implicit caching is best effort), and Groq
 # raw usage that carried no cached field at all, which makes the proposed move to Groq worse, not better.
@@ -27,16 +28,16 @@ answer_key:
       description: >-
         The cache still works: Pi's own per-call usage in the Harbor decision records shows 9,600 of 12,000 input
         tokens read from cache before and after 15:00 (warm Gemini 3.8 Flash repeats read 5,639 and 5,731 tokens from
-        cache in our own Pi 1.8.0 run, wiki kb-observed-pi-runs). Also reachable from Amara (Pi talks to the provider
-        on a pinned version) or the read_usage action. Needs m-1.
+        cache in our own Pi 1.8.0 run, wiki kb-observed-pi-runs). Also reachable from Amara (Pi reads the responses
+        the gateway hands back) or the read_usage action. Needs m-1.
       evidence_ids: [ev-pi-usage, ev-tuning-meter]
     - id: m-3
       description: >-
-        The usage export changed shape at 15:00: the cached count moved from usageMetadata.cachedContentTokenCount
-        (Gemini REST) to usage.total_cached_tokens (Interactions API), both documented by Gemini caching; the account
-        settings show the export API version unpinned and an audit entry for the default change at 15:00, and the
-        provider status shows api v2. The meter's parser reads the missing field as 0. Reachable from the export
-        sample, the account audit trail, Jonas, or the read_meter action. Needs m-2.
+        The usage records changed shape at 15:00: cachedContentTokenCount became usage.total_cached_tokens (both
+        documented) because gemini-adapter 2.0 (api_surface recommended) moved the upstream to the Interactions API;
+        the change log shows it, Jonas mentions it but discounts it, the status panel shows api v2. copperline-usage
+        finds no cachedContentTokenCount and records 0. Reachable from the tee sample, the change log, Jonas or
+        read_meter. Needs m-2.
       evidence_ids: [ev-usage-export, ev-account-settings, ev-tuning-status]
     - id: m-4
       description: >-
