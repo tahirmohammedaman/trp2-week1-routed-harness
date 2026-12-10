@@ -17,19 +17,23 @@ answer_key:
     - id: m-1
       description: >-
         Spend is not really up: call volume is unchanged (about 40 a minute) and the provider's own usage
-        (the bill) is about $70 an hour, while the meter shows about $350 an hour since 09:00, about 5x.
+        (the bill) is about $70 an hour, while the meter shows about $350 an hour since 09:00, about 5x
+        (the provider's usage page is the bill; Pi and the meters price from their own tables: wiki kb-src-pi-extensions).
       evidence_ids: [ev-cost, ev-runners]
     - id: m-2
       description: >-
         The cache is not broken: the meter's cached share and the decision records' cache_read_tokens drop
         from 54,000 of 60,000 to 0 at exactly 09:00, and /route now prices every call as cold ($0.128
-        Sonnet, $0.256 Opus instead of $0.0254 and $0.0508), yet nothing in the prompts changed.
+        Sonnet, $0.256 Opus instead of $0.0254 and $0.0508; hits cost 0.05x input on Opus/Sonnet 5.5 per
+        Prompt caching prices A, wiki kb-src-provider-caching), yet nothing in the prompts changed.
       evidence_ids: [ev-decisions, ev-cost]
     - id: m-3
       description: >-
         The provider still reports the cached tokens, under a new name: response bodies after 09:00 carry
         input_tokens / output_tokens / cache_read_tokens instead of prompt_tokens / completion_tokens /
-        cached_tokens, and the provider status shows api v2.
+        cached_tokens, and the provider status shows api v2. (Real vendors already name the field differently:
+        cache_read_input_tokens at Anthropic, input_tokens_details.cached_tokens at OpenAI, cachedContentTokenCount at
+        Gemini; the v2 rename itself is fictional.)
       evidence_ids: [ev-gateway-sample, ev-anthropic-status]
     - id: m-4
       description: >-

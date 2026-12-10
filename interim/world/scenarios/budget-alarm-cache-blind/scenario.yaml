@@ -6,8 +6,8 @@
 # read the v1 names and see 0 cached tokens. The per-provider field names quoted in the runbook
 # are documented (see SOURCES.md); the v1->v2 account switch itself is fictional.
 id: budget-alarm-cache-blind
-version: 1.0.0
-world: {id: software/copperline-agent-platform, version: 1.0.0}
+version: 1.1.0
+world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: The budget alarm that says the cache died
 clock_origin: "2026-12-03T08:00:00Z"
 brief:
@@ -276,6 +276,19 @@ evidence:
           - "Sonnet 5.5: $2/MTok input, $0.10 cache hit, $10 output; Opus 5.5: $4, $0.20, $20 (Prompt caching prices A, platform.claude.com/en/docs/build-with-claude/prompt-caching, read 2026-12-09). Cache hits on these models cost 0.05x input."
           - "Providers name cached input differently: Anthropic usage.cache_read_input_tokens; OpenAI usage.input_tokens_details.cached_tokens; Gemini usageMetadata.cachedContentTokenCount; Groq usage.prompt_tokens_details.cached_tokens. A meter that reads the wrong name sees 0 cached and prices the whole prefix at the full input rate."
           - "Kill switch (route-enabled off) pins every session to Sonnet 5.5 and drops the payments/auth floors; it is for routing faults, not for cost estimates."
+
+  - id: ev-wiki-caching
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: provider price sheets and cache rules (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-provider-caching}}
+  - id: ev-wiki-pi
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: Pi 1.8.0 extension API notes (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-pi-extensions}}
 
 actions:
   - id: anthropic-read-usage
