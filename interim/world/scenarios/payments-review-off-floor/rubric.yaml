@@ -12,6 +12,7 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-router-log}}
   - {tool: read_evidence, args: {evidence_id: ev-decisions}}
   - {tool: read_evidence, args: {evidence_id: ev-sec-alert}}
+  - {tool: read_evidence, args: {evidence_id: ev-vendor-notice}}
   - {tool: read_evidence, args: {evidence_id: ev-plugin-reload}}
   - {tool: read_evidence, args: {evidence_id: ev-policy-pr}}
   - {tool: ask_person, args: {persona_id: amara, question: "What does the plugin do when a policy key is missing?"}}

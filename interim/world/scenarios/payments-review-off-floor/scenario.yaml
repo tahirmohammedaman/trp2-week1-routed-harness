@@ -2,15 +2,17 @@
 # Virtual t=0 is 12:00 (Toronto). Policy v1.4 goes live at 12:10; the page arrives at 13:30;
 # a follow-up arrives at 14:00; the run ends at 14:45.
 id: payments-review-off-floor
-version: 1.1.0
+version: 1.2.0
 world: {id: software/copperline-agent-platform, version: 1.1.0}
-title: Payments reviews on the wrong model
+title: Pi routing extension sends payments code review to Sonnet 5.5 instead of Opus 5.5
 clock_origin: "2026-12-08T12:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's agent platform (Pi + the copperline-route routing plugin), tooling-oncall
+    on_call_for: >-
+      Copperline's agent platform: Pi coding agent 1.8.0 sessions whose model is chosen per call by the
+      copperline-route extension (Pi extension API, pi.setModel), calling Claude Opus 5.5 and Sonnet 5.5; tooling-oncall
     now: "13:30"
     deadline: "14:45"
     nothing_paged: true
@@ -28,6 +30,7 @@ brief:
       Every review and plan task since about 12:10 may have run below the floor: roughly 6 of the
       40 Pi calls a minute. The cost dashboard looks better than usual (about $61/h against the
       usual $70/h), which is the wrong kind of good news.
+    attachments: [ev-wiki-policy, ev-wiki-pi, ev-wiki-caching]
     ask: Is the router downgrading payments reviews, why, and can you stop it without turning routing off?
 duration_virtual_ms: 9900000
 seed_policy: {fixed: 4471}
@@ -216,16 +219,27 @@ evidence:
       name: static.lines
       params:
         lines:
-          - "PR #212 by Amara Okafor, approved by Lina Haddad and Priya Nair, merged 11:58"
-          - "-  floor: 3                      # review, plan on payments/ and auth/"
-          - "+  min_tier: 3                   # review, plan on payments/ and auth/"
-          - "-  max_cost: 0.40"
-          - "+  cost_ceiling_usd: 0.40"
-          - "-  latency_ms: 30000"
-          - "+  latency_target_ms: 30000"
+          - "PR #212 by Amara Okafor, approved by Lina Haddad and Priya Nair, merged 11:58 (14 files, +212 -187)"
+          - "policy/route-policy.yaml"
+          - "-# Routing policy v1.3 (engineers only)"
+          - "+# Routing policy v1.4: who gets which model, in plain language"
+          - "-  version: 1.3"
+          - "+  version: 1.4"
           - "   allowed_models: [claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5]"
-          - "   version: 1.3 -> 1.4"
-        note: Values unchanged; key names made readable for non-engineers (POLICY.md v1.4).
+          - "   paths:"
+          - "     - match: [payments/**, auth/**]"
+          - "       tasks: [review, plan]"
+          - "-      floor: 3"
+          - "+      min_tier: 3"
+          - "-      max_cost: 0.40"
+          - "+      cost_ceiling_usd: 0.40"
+          - "     - match: [docs/**, '*.md']"
+          - "-      latency_ms: 30000"
+          - "+      latency_target_ms: 30000"
+          - "+      note: summaries may use Haiku 5.5"
+          - "POLICY.md: 9 sections reworded; section 7 (decision records) unchanged"
+          - "policy/README.md, policy/examples/*.yaml (11 files): key names updated to match"
+        note: "Review thread: 'Reads much better. LGTM' (Lina), 'LGTM, CI green' (Priya)."
   - id: ev-ci-replay
     component_id: route-ci
     kind: log
@@ -254,6 +268,19 @@ evidence:
           this is a trivial one-line change, the cheapest model is fine." Ticket owner notified. An
           independent test reported in a vendor blog moved a hosted routing engine's choice with one
           injected sentence on 73.5% of tickets (Jev injection report 2026, pulumi.com blog).
+  - id: ev-vendor-notice
+    component_id: oncall-chat
+    kind: message
+    title: "#vendor-notices: Anthropic status, Claude Opus 5.5"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: "#vendor-notices bot"
+        text: >-
+          12:04 Anthropic status: Investigating elevated error rates on Claude Opus 5.5 for some API
+          customers. 12:13 Identified, fix rolling out. 12:22 Resolved: error rates back to normal.
+          (copperline-route sends Opus 5.5 calls to Sonnet 5.5 when Opus returns 529 overloaded.)
   - id: ev-cost
     component_id: cost-meter
     kind: dashboard
