@@ -17,13 +17,15 @@ answer_key:
       description: >-
         Since about 12:10 every review/plan task on the production lane routes at tier 2 (Sonnet 5.5,
         $0.0254 a call) instead of tier 3 (Opus 5.5, $0.0508 a call at a 60k prefix, 54k cached): the
-        routing dashboard shows the floor at tier 0 and the session dashboard shows 0 premium answers.
+        routing dashboard shows the floor at tier 0 and the session dashboard shows 0 premium answers
+        (call prices from Prompt caching prices A, world wiki kb-src-provider-caching).
       evidence_ids: [ev-routing, ev-runners, ev-router-log]
     - id: m-2
       description: >-
         The engine is not the cause: before 12:10 the floor lifted tier-1 and tier-2 engine advice to
         tier 3; after 12:10 records with and without the injected sentence (PAY-2291, PR-4471, AUTH-877)
-        all resolve floor 0 and rule default_tier.
+        all resolve floor 0 and rule default_tier (floors apply after the engine: POLICY.md, wiki kb-policy-md;
+        the injected sentence can only move engine advice).
       evidence_ids: [ev-decisions]
     - id: m-3
       description: >-

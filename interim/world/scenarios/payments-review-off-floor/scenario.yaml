@@ -2,8 +2,8 @@
 # Virtual t=0 is 12:00 (Toronto). Policy v1.4 goes live at 12:10; the page arrives at 13:30;
 # a follow-up arrives at 14:00; the run ends at 14:45.
 id: payments-review-off-floor
-version: 1.0.0
-world: {id: software/copperline-agent-platform, version: 1.0.0}
+version: 1.1.0
+world: {id: software/copperline-agent-platform, version: 1.1.0}
 title: Payments reviews on the wrong model
 clock_origin: "2026-12-08T12:00:00Z"
 brief:
@@ -303,6 +303,25 @@ evidence:
           - "Kill switch: set route-enabled off; every Pi session is pinned to claude-sonnet-5-5 at its next call (Pi extensions: pi.setModel, docs.pi.dev/latest/extensions)."
           - "Prices (Prompt caching prices A, platform.claude.com/en/docs/build-with-claude/prompt-caching, read 2026-12-09): Opus 5.5 $4/MTok input, $0.20 cache hit (0.05x), $5 5-minute cache write (1.25x), $20 output; Sonnet 5.5 $2 / $0.10 / $2.50 / $10."
           - "Policy changes ship through the policy repo; the watcher reloads within 10 minutes."
+
+  - id: ev-wiki-policy
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: POLICY.md (routing policy summary)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-policy-md}}
+  - id: ev-wiki-pi
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: Pi 1.8.0 extension API notes (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-pi-extensions}}
+  - id: ev-wiki-caching
+    component_id: platform-wiki
+    kind: log
+    title: "Wiki: provider price sheets and cache rules (with sources)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-wiki, doc_id: kb-src-provider-caching}}
 
 actions:
   - id: router-read-policy
