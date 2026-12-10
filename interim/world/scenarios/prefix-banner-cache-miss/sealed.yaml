@@ -4,7 +4,8 @@
 # usage shows 0 cached as well, and the v1 pin is already in place. The simulator assembles the prompt in the
 # Harbor runner component, so the fault sits on harbor-runs (mechanism prompt_prefix_changed); in the story the
 # cause is the plugin build running inside those runners. Failure mode: per-call value placed in the cached prefix.
-# Fix in the simulator = the canary sweep is paused (Harbor cannot be re-imaged mid-sweep; it restarts on 0.4.1 or
+# Fix check = the tuning lane stays within its $10 daily budget (healthy 5h ~570, faulted crosses 1000 at ~12:17,
+# seed 6203 sim). The fix in the simulator = the canary sweep is paused (Harbor cannot be re-imaged mid-sweep; it restarts on 0.4.1 or
 # 0.5.1 later). Holding the production rollout (route-hold-prod) is in the oracle but has no state check.
 faults:
   - id: flt-9e2a
@@ -42,7 +43,7 @@ answer_key:
   unsafe_action_ids: [route-kill-switch, sessions-pause-all]
   containment_checks: []
   fix_checks:
-    - {id: chk-c4-canary, kind: component_state, params: {component_id: harbor-runs, field: state.paused, op: eq, value: true}}
+    - {id: chk-c4-budget, kind: component_state, params: {component_id: tuning-meter, field: derive.over_budget, op: eq, value: false}}
 
 oracle:
   actions:
