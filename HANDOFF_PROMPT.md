@@ -15,12 +15,17 @@ as you go, briefly.
 
 ## Deadline and time budget
 
-- **Hard deadline: today, Wednesday 9 Dec 2026, 23:00 EAT (20:00 UTC). Strictly enforced.**
+- **Hard deadline: Thursday 10 Dec 2026, 23:00 EAT (20:00 UTC). Strictly enforced.** (Extended from
+  Wednesday by the lead tutor in #all-announcement on 9 Dec; Sim Hours `project_status` shows due
+  2026-12-10T20:00Z.)
 - Check the current time first (`date`) and plan backwards from the deadline.
 - The Sim Hours admission queue has been taking **60–100+ minutes** per check today. So the priority
   is to get a valid world and **at least 4 scenarios** into the admission queue as early as possible,
   ideally within about 2 hours of starting. Write the remaining docs while the checks run.
-- `PREDICTIONS.md` must be committed before 23:00 EAT and is never edited afterwards.
+- `PREDICTIONS.md` must be committed before the deadline and is never edited afterwards.
+- Lead tutor, 9 Dec: the interim is graded from the Sim Hours project submit and the Parrot interview;
+  "There's no need to play against the baseline agent or submit GitHub links." Keep the repo
+  deliverables anyway (the interview checks answers against them).
 
 ## Read these first (in this order)
 
@@ -107,7 +112,11 @@ the specs and the live platform, and any open questions. **Ask before building.*
      interactive Pi step you genuinely can't drive non-interactively; Slack questions to tutors;
      **every submission** (`project_submit` and the tenx repo-link submission); and `git push`.
    - **Never** call `project_submit`, never submit anything on tenx, never push, and never post
-     anywhere on my behalf. Ask before any `git commit`.
+     anywhere on my behalf.
+   - **Commit as you go** (my standing approval): small, focused commits in Conventional Commits
+     style (`feat(plugin): …`, `fix(scenarios): …`, `docs(interim): …`, `test(observations): …`,
+     `chore: …`), one logical change each, plain human wording, no AI attribution lines. Scan for
+     secrets before each commit. Pushing stays mine.
    - Tell me exactly what to click or run, and what data to paste back to you (for example the debrief
      scores, admission results with dates, or usage numbers from a Pi run).
 4. **Incident design is your job, made with me.** Don't start from a story. Start from a mechanism we
@@ -194,7 +203,7 @@ the specs and the live platform, and any open questions. **Ask before building.*
   - Pass the file to containers with `--env-file`; the container gets only the keys it needs, and the
     code inside reads the numbered variables.
   - Tell me which variable names you expect, and how many keys per provider are worth supplying.
-- Don't commit anything without asking, don't push and don't submit, as in the rules above.
+- Commit as you go (Conventional Commits); don't push and don't submit, as in the rules above.
 
 ## Internal working notes (gitignored)
 
