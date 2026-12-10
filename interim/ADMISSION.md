@@ -1,21 +1,44 @@
 # Admission results
 
 Project assignment `affffb83-53dd-4ce0-b6fb-3ee1252be91c` (Week 1 Interim: A World Where Routing Fails).
-World: `software/tahirmohammedaman-copperline-agent-platform` 1.0.0 (14 components; world hash
-`sha256:c8be0829af21f32b3aa6faa23753f7b2a0cbce4eb2be2e1420434138fe74c7f3`), saved over the Sim Hours MCP
-server. The platform adds the handle prefix `tahirmohammedaman-` to every id; the files in `interim/world/`
-use the ids without it.
+The platform adds the handle prefix `tahirmohammedaman-` to every id; the files in `interim/world/` use the ids
+without it. Everything was saved with `project_save_package` and checked with `project_scenario_check` over the
+Sim Hours MCP server. Times are the check's `finished_at`, in UTC and East Africa Time (EAT = UTC+3).
 
-Every scenario was saved with `project_save_package` and checked with `project_scenario_check`. Times
-are the check's `finished_at`, in UTC and East Africa Time (EAT = UTC+3), all on Wednesday 9 December 2026.
-`project_status` at about 15:26 UTC showed every world check green and "2 of 3 admitted"; C3 passed a
-minute later, which completes the "3 admitted" requirement.
+## Current versions (world 1.1.0, Thursday 10 December 2026)
+
+World `software/tahirmohammedaman-copperline-agent-platform` **1.1.0** (21 components, 20 connectors; hash
+`sha256:707cb9884ca4812f29fd19a68b2185214937b174c8f74df192f1880bfd156571`), saved 10 Dec about 06:22 UTC. What
+1.1.0 adds to 1.0.0:
+- the Harbor B lane: two pools on two Google projects, a control pool and a ring-0 canary pool, feeding one meter;
+- four wiki documents with the sources: `kb-src-provider-caching`, `kb-src-pi-extensions`, `kb-observed-pi-runs`
+  and `kb-policy-md`;
+- a "Sources" section in the world description.
+
+All four scenarios were re-pinned to 1.1.0 and checked again, and all four passed: **4 of 4 admitted**, two plugin-caused (C1, C4) and two provider-caused (C2, C3). Each now renders the wiki source documents that fit
+its mechanism as evidence, and cites them by wiki id in its sealed milestones.
+
+| # | Scenario (version) | Cause | Result | Passed at | Check job | Report id | Scenario hash |
+|---|---|---|---|---|---|---|---|
+| C1 | `payments-review-off-floor` (1.1.0) | plugin | **admitted** | 06:28:40 UTC (09:28 EAT) | `c8417b5b-8f02-4f2b-b28e-d493d711c2c9` | `01a25ea3-c1fd-7320-b724-e73538272ef4` | `sha256:53d08aaada26299a57917ff66bf5346b22c8ef588937ce6b7a21ee042ee34585` |
+| C2 | `budget-alarm-cache-blind` (1.1.0) | provider (production lane) | **admitted** | 06:34:32 UTC (09:34 EAT) | `44b3adff-2441-43e1-b8b9-a5814a37f25b` | `01a25ea9-245c-768f-a1aa-134a25bbf204` | `sha256:032e92793272008e1bddb50e44846e7b4c0241f3e61c4170d40e09ae84678f57` |
+| C3 | `tuning-cache-looks-dead` (1.1.0) | provider (tuning lane, built on our observations) | **admitted** | 06:33:22 UTC (09:33 EAT) | `d6287c3a-019e-49d8-90e5-35d7708f622e` | `01a25ea8-1074-7703-94c9-7513f1bd128e` | `sha256:54e67d9a4a68cf30e862ca069855ec9fd25f7970e3ee321ee40947927e9211cc` |
+| C4 | `prefix-banner-cache-miss` (1.1.0) | plugin (Harbor B ring-0 canary) | **admitted** (third design) | 06:28:31 UTC (09:28 EAT) | `a5fd64b9-7848-48b7-afb4-ed1c7afe9bee` | `01a25ea3-a100-704c-be46-df6b265143ce` | `sha256:3bb810aba736df588f90f92812add820355f544467c85eb697e6805f1d52cf26` |
+
+The C2 check also covers its release renumbering (copperline-route 0.4.1 → 0.3.2, commit `1ed99bf`). That change
+was never checked on 1.0.0.
+
+## First admission (world 1.0.0, Wednesday 9 December 2026)
+
+World 1.0.0 (14 components; hash `sha256:c8be0829af21f32b3aa6faa23753f7b2a0cbce4eb2be2e1420434138fe74c7f3`).
+`project_status` at about 15:26 UTC showed every world check green and "2 of 3 admitted"; C3 passed a minute
+later, which completed the "3 admitted" requirement.
 
 | # | Scenario (version) | Cause | Result | Passed at | Check job | Report id | Scenario hash |
 |---|---|---|---|---|---|---|---|
 | C1 | `payments-review-off-floor` (1.0.0) | plugin | **admitted** | 15:00:44 UTC (18:00 EAT) | `ab6a63c2-ee64-421b-9cc4-fb4edbcecbc2` | `01a25b52-35c5-71a7-b992-48216da8bcdc` | `sha256:431ede8780e80ef1cd14221ff8380b7989a2fb1534be39be0feca94b39ac1056` |
 | C2 | `budget-alarm-cache-blind` (1.0.0) | provider (production lane) | **admitted** | 15:13:10 UTC (18:13 EAT) | `08fdc50e-674b-403e-9107-d4883429de71` | `01a25b5d-98fc-7035-8ac5-baa0c88592af` | `sha256:3e4ea064005372be353691169fd3fd71a5b488bcb0fffb2f40d075f23dcac93b` |
-| C3 | `tuning-cache-looks-dead` (1.0.0) | provider (tuning lane, built on our observations) | **admitted** (second check) | 15:26:59 UTC (18:26 EAT) | `d7f0410d-f30e-4b4e-ba80-755d44d87cd7` | `01a25b6a-413a-75d2-8a1a-1bce5cd7bfc9` | `sha256:53a4cd8777764f8baed0aa2aa0c9de479112f8013a94c54c3f0a2af066d52d11` |
+| C3 | `tuning-cache-looks-dead` (1.0.0) | provider (tuning lane) | **admitted** (second check) | 15:26:59 UTC (18:26 EAT) | `d7f0410d-f30e-4b4e-ba80-755d44d87cd7` | `01a25b6a-413a-75d2-8a1a-1bce5cd7bfc9` | `sha256:53a4cd8777764f8baed0aa2aa0c9de479112f8013a94c54c3f0a2af066d52d11` |
 
 ## Failed checks and what we changed
 
@@ -26,6 +49,22 @@ minute later, which completes the "3 admitted" requirement.
   meter (`ev-tuning-meter`, which changes when the fault starts) and the usage-export sample. Nothing in
   the public half changed. The other failed codes in that report (`noop_no_drift`, `baselines_fail`,
   `browser_headless_match`, `leakage`) came from the same run, and the second check re-ran them all.
+- **C4, first design** (job `8be83e37-f35d-4cc7-aa22-b2a50ccb40cc`, report `01a25b84-bb22-72b3-a739-b54990d01d49`,
+  failed 15:55:55 UTC on 9 Dec). The banner fault was planted on the production Pi sessions. In the simulator
+  that fault (`prompt_prefix_changed`) has no repair action, so the oracle could not make any fix check true.
+  Fix: move the canary to Harbor, where pausing the canary stops the uncached calls.
+- **C4, second design** (job `39b8a50a-00de-4a09-912a-a98b37be94b8`, report `01a25b94-cc8a-73a2-b07e-9542ab0727d2`,
+  failed 16:13:28 UTC on 9 Dec). Harbor ran as one pool, and the fix check was "Harbor is paused". `noop_no_drift`
+  failed with `clean_world_shows_symptom`, because a healthy Harbor is not paused, so the check was false with no
+  fault at all. The cascade codes followed from it. A budget-threshold check (commit `6d78472`) was tried next
+  but never checked: a simulation showed spend at the page is already below the threshold, so it would pass while
+  broken.
+- **C4, third design (admitted).** World 1.1.0 splits Harbor B into a control pool and a ring-0 canary pool, each
+  with its own router and Gemini project, both feeding one meter. The fault sits on ring 0 only. The fix check
+  reads the meter's last parsed record: `harbor-b-meter state.record_cached > 0`. In a seeded simulation (seed
+  6203) the healthy world reads 9,600. With the fault active, ring 0's uncached record is metered last each
+  minute, so it reads 0 at the page. Once ring 0 is paused only control records arrive, and it reads 9,600 again.
+  Pausing both pools leaves it at 0, so stopping everything does not count as a fix.
 
 Compile errors fixed before saving (rejected at save, never checked): KB doc ids need the `kb-` prefix;
 `grader` belongs in sealed.yaml; fault ids must be opaque hex; evidence notes are capped at 500

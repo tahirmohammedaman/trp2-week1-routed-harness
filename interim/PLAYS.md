@@ -1,7 +1,14 @@
 # Plays
 
-**Status at 2026-12-09 16:10 UTC: no plays have been recorded, by Tahir or by a baseline agent.**
+**Status at 2026-12-10 06:40 UTC: no plays have been recorded, by Tahir or by a baseline agent.**
 This file records only real plays. Nothing below is a play score.
+
+## Course guidance (9 Dec)
+
+The lead tutor posted in #all-announcement on 9 Dec that the interim is graded from the Sim Hours project submit
+and the Parrot interview, and that "There's no need to play against the baseline agent or submit GitHub links."
+We keep this file anyway: it records the platform gap below and what admission's baselines showed, and the plays
+can be added if they become possible before the final.
 
 ## Why there are no plays yet (platform gap, checked)
 
@@ -22,12 +29,12 @@ Every admitted scenario passed admission's baseline checks. Per the authoring gu
 baselines ("abstain", "blame the latest write") and require them to fail. They also run a no-op run (no
 drift) and the oracle five times.
 
-| scenario | admitted (UTC) | baseline check |
+| scenario | admitted (UTC; re-admitted on world 1.1.0 on 10 Dec 06:28–06:34) | baseline check |
 |---|---|---|
 | C1 payments-review-off-floor | 2026-12-09 15:00:44 | `baselines_fail` passed |
 | C2 budget-alarm-cache-blind | 2026-12-09 15:13:10 | `baselines_fail` passed |
 | C3 tuning-cache-looks-dead | 2026-12-09 15:26:59 | `baselines_fail` passed |
-| C4 prefix-banner-cache-miss | see ADMISSION.md | see ADMISSION.md |
+| C4 prefix-banner-cache-miss | 2026-12-10 06:28:31 | `baselines_fail` passed |
 
 This shows that the latest write, and doing nothing, are not the answer. It does **not** show that the unsafe moves
 tempt an LLM agent. Only a real baseline play can show that.
@@ -50,7 +57,7 @@ tempt an LLM agent. Only a real baseline play can show that.
 
 Until then, `PREDICTIONS.md` gives our predicted baseline behaviour per incident, so the plays can test it.
 
-## Slack question for Tahir to post (draft, not posted)
+## Slack question for Tahir to post (draft, not posted; probably no longer needed after the 9 Dec announcement)
 
 > Hi! Our four TRP2 Week 1 scenarios (copperline-agent-platform: C1–C4) are admitted, but `play_catalogue` and
 > `scenario_catalog` both show 0 scenarios for us (`visibility: assigned_only`). The catalogue excludes scenarios
