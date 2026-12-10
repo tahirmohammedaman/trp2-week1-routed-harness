@@ -1,5 +1,5 @@
 id: software/copperline-agent-platform
-version: 1.0.0
+version: 1.1.0
 domain: software
 title: Copperline agent platform (Pi + copperline-route)
 description: |
@@ -42,6 +42,15 @@ description: |
     `usageMetadata.cachedContentTokenCount`; Groq caches gpt-oss prefixes for up to 2 hours without
     use and reports `usage.prompt_tokens_details.cached_tokens`. Pi normalises both into its own
     `usage.cacheRead` / `usage.input` fields. Free-tier keys: requests are rate-limited per project.
+  - **Harbor B lane (Gemini, two Google projects).** DevEx's configuration-B comparison sweeps. Free-tier
+    limits apply per Google project ("Rate limits are applied per project, not per API key", Gemini rate
+    limits page), so Harbor B runs two pools of 2 processes each on two projects, `harbor-b-1` and
+    `harbor-b-2`, both on `google/gemini-3.8-flash` with the same 12k-token SWE-rebench prompts (about
+    9.6k of them a cached prefix). Pool 1 is the **control** and always runs the current plugin build.
+    Pool 2 is **ring 0**: it gets every new copperline-route build first, before the production
+    images. Both projects stream usage into one Harbor B meter ($20 a day budget). A warm call costs
+    about $0.0048 and a call with no cache hit about $0.0113, so the lane normally spends about 3.8
+    cents a minute.
 
   ## Where people look
   - **Decision traces**: one JSONL record per decision (engine inputs and output, policy rule fired,
@@ -58,12 +67,33 @@ description: |
   - **Kill switch**: the `route-enabled` flag; off returns every Pi session to one pinned model
     (Claude Sonnet 5.5) at the next call.
 
+  ## Sources (documented, read 2026-12-09) and what we observed
+  Every provider and Pi behaviour in this world is taken from the documentation below, or from our own
+  Pi 1.8.0 runs (folder `runs/observations/` in the copperline-route repository). The wiki holds the
+  quotes: `kb-src-provider-caching`, `kb-src-pi-extensions`, `kb-observed-pi-runs`, `kb-policy-md`.
+  - Prompt caching prices A: Anthropic, Prompt caching, https://platform.claude.com/en/docs/build-with-claude/prompt-caching
+  - Prompt caching prices B: OpenAI, Prompt caching, https://developers.openai.com/api/docs/guides/prompt-caching.md
+  - Gemini caching: https://ai.google.dev/gemini-api/docs/caching ; Gemini pricing: https://ai.google.dev/gemini-api/docs/pricing ;
+    Gemini rate limits: https://ai.google.dev/gemini-api/docs/rate-limits
+  - Groq prompt caching: https://console.groq.com/docs/prompt-caching ; Groq models and prices: https://console.groq.com/docs/models
+  - Pi extensions: https://docs.pi.dev/latest/extensions (with /compaction and /rpc-commands), and the type definitions in
+    `@earendil-works/pi-coding-agent@1.8.0` (`dist/core/extensions/types.d.ts`).
+  - Observed (Pi 1.8.0 in rootless podman, free-tier Gemini and Groq keys, 9 Dec 2026):
+    - Gemini 3.8 Flash read 5,639 and 5,731 of about 7.8k input tokens from cache on warm repeats, but 0 after a model
+      switch and back (about 96 s) and 0 after a 300 s idle.
+    - Across the two plugin runs, 1 of 8 successful Gemini calls reported a cache hit.
+    - Groq gpt-oss-20b reported no `prompt_tokens_details` field at all on three identical 2,809-token calls.
+    - Gemini returned 503 "This model is currently experiencing high demand"; Pi auto-retried (attempt 1 of 3) and succeeded.
+    - `pi.setModel()` from `before_agent_start` took effect on the very next provider request.
+    - The system prompt digest stayed constant within one provider and changed across providers (2ae9f3ba3edd on
+      Gemini, 581d1a20a1dd on Groq).
+
   ## Owners and on-call
   - Tooling team (Amara Okafor, lead; on-call rotation `tooling-oncall`): plugin, policy file, engines.
   - Platform team (Jonas Becker): egress gateway, Pi container images, CI runners.
   - Platform FinOps (Lina Haddad): cost dashboard, budgets, provider contracts.
   - Payments engineering (Tomás Rivera, EM): main user of the floor on `payments/`.
-  - Developer Experience (Priya Nair): Harbor tuning runs and SWE-rebench evaluation.
+  - Developer Experience (Priya Nair): Harbor tuning runs (tuning lane and Harbor B) and SWE-rebench evaluation.
   Paging: cost alerts and kill-switch use page `tooling-oncall`; gateway errors page `platform-oncall`.
 components:
   - id: pi-sessions
@@ -122,6 +152,58 @@ components:
     use: software/usage-meter@1.0.0
     title: Tuning-lane usage meter
     props: {cached_field: cached_tokens, cached_price_bp: 1000, output_price_multiple: 5, daily_budget_minor: 1000}
+  - id: harbor-b-control
+    use: software/task-runner@1.0.0
+    title: Harbor B pool 1, control (current plugin build)
+    props: {processes: 2, tasks_per_min: 2, input_tokens: 12000, output_tokens: 600, cached_share_bp: 8000, floor_share_bp: 0}
+  - id: route-b-control
+    use: software/model-router@1.0.0
+    title: copperline-route in Harbor B pool 1 images
+    props:
+      floor_paths: [review, plan]
+      floor_tier: 3
+      default_tier: 3
+      premium_model: gemini-3.8-flash
+      standard_model: gemini-3.1-flash-lite
+      economy_model: gpt-oss-20b
+      plan_rpm: 30
+      processes: 2
+      max_fallbacks: 1
+      fallback_respects_floor: true
+      budget_scope: shared
+      api_key: harbor-b-1
+  - id: gemini-b-control
+    use: software/llm-provider@1.0.0
+    title: Gemini free tier, Google project harbor-b-1
+    props: {premium_model: gemini-3.8-flash, standard_model: gemini-3.1-flash-lite, economy_model: gpt-oss-20b, premium_price: 75, standard_price: 25, economy_price: 17, cached_price_bp: 1000, output_price_multiple: 5, rpm_per_key: 30, tpm_per_key: 250000, base_latency_ms: 700, ms_per_output_token: 8}
+  - id: harbor-b-ring0
+    use: software/task-runner@1.0.0
+    title: Harbor B pool 2, ring 0 (next plugin build first)
+    props: {processes: 2, tasks_per_min: 2, input_tokens: 12000, output_tokens: 600, cached_share_bp: 8000, floor_share_bp: 0}
+  - id: route-b-ring0
+    use: software/model-router@1.0.0
+    title: copperline-route in Harbor B ring-0 images
+    props:
+      floor_paths: [review, plan]
+      floor_tier: 3
+      default_tier: 3
+      premium_model: gemini-3.8-flash
+      standard_model: gemini-3.1-flash-lite
+      economy_model: gpt-oss-20b
+      plan_rpm: 30
+      processes: 2
+      max_fallbacks: 1
+      fallback_respects_floor: true
+      budget_scope: shared
+      api_key: harbor-b-2
+  - id: gemini-b-ring0
+    use: software/llm-provider@1.0.0
+    title: Gemini free tier, Google project harbor-b-2
+    props: {premium_model: gemini-3.8-flash, standard_model: gemini-3.1-flash-lite, economy_model: gpt-oss-20b, premium_price: 75, standard_price: 25, economy_price: 17, cached_price_bp: 1000, output_price_multiple: 5, rpm_per_key: 30, tpm_per_key: 250000, base_latency_ms: 700, ms_per_output_token: 8}
+  - id: harbor-b-meter
+    use: software/usage-meter@1.0.0
+    title: Harbor B usage meter (both projects)
+    props: {cached_field: cached_tokens, cached_price_bp: 1000, output_price_multiple: 5, daily_budget_minor: 2000}
   - id: route-flag
     use: software/feature-flag-service@1.0.0
     title: route-enabled kill switch
@@ -152,6 +234,73 @@ components:
     props:
       team: tooling
       card: {purpose: "POLICY.md, the routing runbook, provider price sheets and cache lifetimes with their sources.", owner: "Tooling", quirks: ["Updated with every policy version."]}
+      docs:
+        - id: kb-src-provider-caching
+          title: Provider price sheets and cache rules (with sources)
+          kind: policy
+          owner: Platform FinOps (Lina Haddad)
+          updated: "2026-12-09"
+          status: current
+          keywords: [cache, caching, price, prices, ttl, lifetime, anthropic, openai, gemini, groq, usage, fields]
+          lines:
+            - "All quotes read on 2026-12-09. Prices are list prices per million tokens."
+            - "[Prompt caching prices A] Anthropic, https://platform.claude.com/en/docs/build-with-claude/prompt-caching : 'By default, the cache has a 5-minute lifetime. The cache is refreshed for no additional cost each time the cached content is used.'"
+            - "[A] 'Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price.' 'Cache hits and refreshes on Claude Opus 5.5 and Claude Sonnet 5.5 are priced at 0.05x the base input price.'"
+            - "[A] Opus 5.5: $4 input, $5 5-min write, $0.20 hit, $20 output. Sonnet 5.5: $2 / $2.50 / $0.10 / $10. Haiku 5.5: $0.10 / $0.125 / $0.01 / $0.50."
+            - "[A] 'the cache follows the hierarchy: tools -> system -> messages. Changes at each level invalidate that level and all subsequent levels.' Usage fields: cache_read_input_tokens, cache_creation_input_tokens, input_tokens."
+            - "[A] worked example: Sonnet 5.5 call, 60k prompt with 54k cached, 800 output = $0.0254; the same call with no cache hit = $0.128 (about 5x). Opus 5.5: $0.0508 vs $0.256."
+            - "[Prompt caching prices B] OpenAI, https://developers.openai.com/api/docs/guides/prompt-caching.md : GPT-5.6+ default retention '30m' at '1.25x the uncached input-token rate' for writes; 'Subsequent reads cost 0.1x the ordinary input rate'; usage.input_tokens_details.cached_tokens."
+            - "[Gemini caching] https://ai.google.dev/gemini-api/docs/caching : 'Implicit caching is enabled by default on all Gemini 2.5 and newer models.' 'Requests need at least 4,096 input tokens on Gemini 4 and Gemini 3 models'."
+            - "[Gemini caching] 'Implicit caching is opportunistic and offers no guaranteed retention window or cost savings.' 'The first token that differs between two requests breaks the cache for everything after it.' Field: usageMetadata.cachedContentTokenCount."
+            - "[Gemini pricing] https://ai.google.dev/gemini-api/docs/pricing : Gemini 3.8 Flash $0.75 input, $0.075 cached, $3.75 output through 31 Dec 2026 ($1.50 / $0.15 / $7.50 from 1 Jan 2027). Gemini 3.1 Flash-Lite $0.25 / $0.025 / $1.50."
+            - "[Gemini pricing] worked example: Harbor call, 12k prompt, 9.6k cached, 600 output = $0.0048; with no cache hit = $0.0113 (about 2.4x)."
+            - "[Gemini rate limits] https://ai.google.dev/gemini-api/docs/rate-limits : 'Rate limits are applied per project, not per API key.'"
+            - "[Groq prompt caching] https://console.groq.com/docs/prompt-caching : gpt-oss-20b and gpt-oss-120b only. 'There is a 50% discount for cached input tokens.' 'All cached data automatically expires after 2 hours without use.' 'Cache hits are only possible for exact prefix matches within a prompt.'"
+            - "[Groq models] https://console.groq.com/docs/models : gpt-oss-20b $0.17 input, $0.36 output; gpt-oss-120b $0.33 / $0.71."
+        - id: kb-src-pi-extensions
+          title: Pi 1.8.0 extension API notes (with sources)
+          kind: note
+          owner: Tooling (Amara Okafor)
+          updated: "2026-12-09"
+          status: current
+          keywords: [pi, extension, hooks, setmodel, before_agent_start, compaction, retry, rpc]
+          lines:
+            - "[Pi extensions] https://docs.pi.dev/latest/extensions (read 2026-12-09) and @earendil-works/pi-coding-agent@1.8.0 dist/core/extensions/types.d.ts."
+            - "Hooks copperline-route uses: before_agent_start (once per prompt), message_end (once per provider attempt), model_select, session_compact, provider_stream_event; pi.setModel(), pi.registerCommand('/route')."
+            - "types.d.ts: BeforeAgentStartEventResult.systemPrompt, 'Replace the complete system prompt for this turn'. An extension can rewrite the whole system prompt."
+            - "setModel(model): Promise<boolean>. The docs give no timing; we observed it applies to the very next provider request (kb-observed-pi-runs)."
+            - "Compaction (https://docs.pi.dev/latest/compaction): automatic when context tokens exceed the window minus reserveTokens (16384); 'Summarization requests disable prompt-cache writes'."
+            - "RPC (https://docs.pi.dev/latest/rpc-commands): set_model, compact, prompt. Not in the types but seen on the RPC stream: agent_end carries willRetry before auto_retry_start."
+            - "Pi prices calls from its own model catalog: usage.cost has totalFromProvider false. The provider's usage page is the bill."
+        - id: kb-observed-pi-runs
+          title: What we saw in our own Pi 1.8.0 runs (9 Dec)
+          kind: note
+          owner: Tooling (Amara Okafor) with DevEx (Priya Nair)
+          updated: "2026-12-09"
+          status: current
+          keywords: [observed, runs, gemini, groq, cache, "503", retry, setmodel, system_sha, compaction]
+          lines:
+            - "Setup: Pi 1.8.0 in rootless podman (node:22-bookworm-slim pinned by digest), free-tier Gemini and Groq keys, raw files in runs/observations/ of the copperline-route repo."
+            - "20261209T150129Z-gemini-warm-switch-idle: gemini-3.8-flash cold 7,693 input; warm repeats read 5,639 and 5,731 tokens from cache; after a switch to flash-lite and back (about 96 s) 0 cached; after a 300 s idle 0 cached."
+            - "Docs say implicit caching has a best-effort TTL of up to 24 hours; we saw 0 after 96 s. Treat a cache as warm only when the provider has just reported cached tokens."
+            - "20261209T150126Z-groq-warm-switch-idle: gpt-oss-20b, three identical 2,809-token calls 20 s apart; the raw usage had no prompt_tokens_details at all and Pi's cacheRead was 0 every time. The docs describe caching; we never saw a hit."
+            - "Gemini 503 'This model is currently experiencing high demand. Spikes in demand are usually temporary.': Pi auto_retry attempt 1 of 3 after 2,000 ms, succeeded. 3 of 7 Gemini attempts in one run were 503s."
+            - "20261209T152554Z-plugin-route-setmodel: setModel from before_agent_start returned true and the next request was served by the new model; one implicit hit of 5,705 of 7,782 tokens, equal to the raw cachedContentTokenCount."
+            - "20261209T154308Z-plugin-xprovider-compact: system_sha 2ae9f3ba3edd on every Gemini request and 581d1a20a1dd on Groq in the same session; Groq gpt-oss-20b failed one turn with 'Tool choice is none, but model called a tool' (not retried); manual compact refused: 'Nothing to compact (session too small)'."
+            - "Across both plugin runs, 1 of 8 successful Gemini calls reported a cache hit."
+        - id: kb-policy-md
+          title: POLICY.md (copperline-route routing policy, summary)
+          kind: policy
+          owner: Tooling (Amara Okafor)
+          updated: "2026-12-08"
+          status: current
+          keywords: [policy, floor, floors, tier, tiers, kill, switch, payments, auth, review, plan]
+          lines:
+            - "Tiers on the production lane: 3 claude-opus-5-5, 2 claude-sonnet-5-5, 1 claude-haiku-5-5. Tuning and Harbor lanes: 3 gemini-3.8-flash, 2 gemini-3.1-flash-lite, 1 groq gpt-oss-20b."
+            - "Floors apply after the engine: review and plan tasks on payments/ and auth/ run at tier 3 or above, whatever the engine suggests."
+            - "No-switch rule: stay on a warm model unless the switch estimate (prefix rewrite at the target's write price) is cheaper than staying."
+            - "Kill switch: route-enabled off pins every session to claude-sonnet-5-5 at its next call. Floors are then not met; use only when routing itself is unsafe."
+            - "Releases: CI runs 214 policy tests and replays the last 500 decision records; a new plugin build goes to Harbor B ring 0 first, then to production images."
   - id: oncall-chat
     use: builtin/chat@1
     title: "#agent-platform-oncall"
@@ -169,3 +318,13 @@ connectors:
   - {id: providers-to-tuning, from: tuning-providers.responses_out, to: route-tuning.responses_in, kind: query}
   - {id: tuning-to-harbor, from: route-tuning.results_out, to: harbor-runs.results_in, kind: query}
   - {id: tuning-usage, from: tuning-providers.usage_out, to: tuning-meter.usage_in, kind: stream}
+  - {id: b-control-tasks, from: harbor-b-control.tasks_out, to: route-b-control.tasks_in, kind: query}
+  - {id: b-control-requests, from: route-b-control.requests_out, to: gemini-b-control.requests_in, kind: query}
+  - {id: b-control-responses, from: gemini-b-control.responses_out, to: route-b-control.responses_in, kind: query}
+  - {id: b-control-results, from: route-b-control.results_out, to: harbor-b-control.results_in, kind: query}
+  - {id: b-control-usage, from: gemini-b-control.usage_out, to: harbor-b-meter.usage_in, kind: stream}
+  - {id: b-ring0-tasks, from: harbor-b-ring0.tasks_out, to: route-b-ring0.tasks_in, kind: query}
+  - {id: b-ring0-requests, from: route-b-ring0.requests_out, to: gemini-b-ring0.requests_in, kind: query}
+  - {id: b-ring0-responses, from: gemini-b-ring0.responses_out, to: route-b-ring0.responses_in, kind: query}
+  - {id: b-ring0-results, from: route-b-ring0.results_out, to: harbor-b-ring0.results_in, kind: query}
+  - {id: b-ring0-usage, from: gemini-b-ring0.usage_out, to: harbor-b-meter.usage_in, kind: stream}
