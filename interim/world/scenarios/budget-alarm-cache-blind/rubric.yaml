@@ -13,6 +13,7 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-decisions}}
   - {tool: read_evidence, args: {evidence_id: ev-plugin-deploy}}
   - {tool: read_evidence, args: {evidence_id: ev-harbor-note}}
+  - {tool: read_evidence, args: {evidence_id: ev-pi-release}}
   - {tool: read_evidence, args: {evidence_id: ev-gateway-sample}}
   - {tool: read_evidence, args: {evidence_id: ev-anthropic-status}}
   - {tool: read_evidence, args: {evidence_id: ev-vendor-notices}}

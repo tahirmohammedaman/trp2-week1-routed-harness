@@ -6,15 +6,18 @@
 # read the v1 names and see 0 cached tokens. The per-provider field names quoted in the runbook
 # are documented (see SOURCES.md); the v1->v2 account switch itself is fictional.
 id: budget-alarm-cache-blind
-version: 1.1.0
+version: 1.2.0
 world: {id: software/copperline-agent-platform, version: 1.1.0}
-title: The budget alarm that says the cache died
+title: "LLM prompt caching looks broken: Claude API cost meter shows 0% cached input and a 5x budget alarm"
 clock_origin: "2026-12-03T08:00:00Z"
 brief:
   template: stakeholder-report
   template_version: 1.0.0
   fields:
-    on_call_for: Copperline's agent platform (Pi + the copperline-route routing plugin), tooling-oncall
+    on_call_for: >-
+      Copperline's agent platform: Pi coding agent 1.8.0 sessions calling Claude Opus 5.5 and Sonnet 5.5 with
+      prompt caching (about 54k of a 60k-token prefix read from cache per call), routed by the copperline-route
+      extension, with a usage meter that prices each call from the provider-reported usage block; tooling-oncall
     now: "10:55"
     deadline: "12:15"
     nothing_paged: false
@@ -31,6 +34,7 @@ brief:
     impact: >-
       At this rate the meter says about $2,800 today against a normal $560. The CFO's office has asked
       whether to turn agent routing off until it is explained.
+    attachments: [ev-runbook, ev-wiki-caching, ev-wiki-pi]
     ask: Is the cache broken or is something burning money, and do we need to switch routing off?
 duration_virtual_ms: 15300000
 seed_policy: {fixed: 5521}
@@ -86,7 +90,7 @@ personas:
     tone: Calm and exact. Defends the plugin but answers what is asked.
     knowledge_scope: [f-201, f-202, f-203]
     facts:
-      - {id: f-201, text: "We deployed copperline-route 0.3.2 at 08:40. It only changes how /route prints the stay and switch estimates (four decimals). It does not touch usage parsing or model choice."}
+      - {id: f-201, text: "We deployed copperline-route 0.3.2 at 08:40. The estimator now uses each call's cached-token count instead of a session average, read from the same usage field as before, and /route prints four decimals. Model choice rules did not change."}
       - id: f-202
         text: >-
           The plugin's stay-vs-switch estimator reads the cached-token count from the same usage record the
@@ -232,7 +236,9 @@ evidence:
       params:
         lines:
           - "07:12 Groq: scheduled maintenance 2026-12-14 02:00-03:00 UTC, gpt-oss endpoints may return 503."
-          - "08:52 Production LLM provider: your organization's default API version moves to v2 at 09:00 UTC. Requests without a version header receive v2 responses. Usage fields in v2: input_tokens, output_tokens, cache_read_tokens (v1: prompt_tokens, completion_tokens, cached_tokens). Pin v1 on the account to keep the old format."
+          - "08:15 GitHub: Copilot code review model update rolled out to all organizations."
+          - "08:52 Production LLM provider: API v2 becomes the default version for organizations without a pinned version at 09:00 UTC. See the versioning changelog. Organizations with a pinned version are not affected."
+          - "09:10 Cloudflare: elevated latency in AMS resolved."
           - "09:30 Google AI: Gemini 3.8 Flash paid-tier prices change on 1 Jan 2027 ($1.50 input, $0.15 cached, $7.50 output per Mtok)."
   - id: ev-plugin-deploy
     component_id: route-ci
@@ -244,8 +250,21 @@ evidence:
       params:
         lines:
           - "08:31:10 CI copperline-route 0.3.2: unit tests 48 passed; replay 500 records, 0 decision diffs"
-          - "08:40:02 deploy 0.3.2 to pi-image prod: ok (220 sessions pick it up at next start)"
-          - "08:40:02 changelog: /route prints stay/switch estimates with 4 decimals"
+          - "08:40:02 deploy 0.3.2 to pi-image prod (pi 1.8.0, pinned): ok (220 sessions pick it up at next start)"
+          - "08:40:02 changelog: stay/switch estimator now uses each call's provider-reported cached tokens instead of the session's running average; /route prints estimates with 4 decimals"
+  - id: ev-pi-release
+    component_id: oncall-chat
+    kind: message
+    title: "#pi-releases: Pi coding agent 1.8.1"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: "#pi-releases bot"
+        text: >-
+          08:20 Pi 1.8.1 is out: assistant message usage now reports cacheWrite1h separately from cacheWrite,
+          and cost.cacheRead is recomputed from the model catalogue. Upgrade notes: extensions that sum usage
+          fields should re-check their totals.
   - id: ev-harbor-note
     component_id: oncall-chat
     kind: message
