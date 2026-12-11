@@ -68,6 +68,25 @@ class BundledPi(Pi):
         )
 
 
+    # Harbor 0.28.0 knows no env var for Pi's `nvidia` provider (observed: "No API key found for
+    # nvidia"), and none for our virtual provider. Add the provider's key to Pi's run command here.
+    PROVIDER_KEYS = {
+        "google": ("GEMINI_API_KEY",),
+        "nvidia": ("NVIDIA_API_KEY",),
+        "copperline": ROUTER_KEYS,
+    }
+
+    def _run_env(self) -> dict[str, str]:
+        provider = (self.model_name or "").split("/", 1)[0]
+        return {k: os.environ[k] for k in self.PROVIDER_KEYS.get(provider, ()) if os.environ.get(k)}
+
+    async def exec_as_agent(self, environment, command: str, env: dict[str, str] | None = None,
+                            cwd: str | None = None, timeout_sec: int | None = None) -> Any:
+        if "pi --print" in command:
+            env = {**(env or {}), **self._run_env()}
+        return await super().exec_as_agent(environment, command, env=env, cwd=cwd, timeout_sec=timeout_sec)
+
+
 class PinnedPi(BundledPi):
     """Configurations A and B: Pi pinned to one model, no plugin."""
 
@@ -105,17 +124,10 @@ class CopperlinePi(BundledPi):
         ext = f"--extension {shlex.quote(REMOTE_PLUGIN_DIR + '/extension/copperline-route.ts')}"
         return f"{flags} {ext}".strip()
 
-    def _router_env(self) -> dict[str, str]:
-        env = {k: os.environ[k] for k in ROUTER_KEYS + ROUTE_SETTINGS if os.environ.get(k)}
+    def _run_env(self) -> dict[str, str]:
+        env = {**super()._run_env(), **{k: os.environ[k] for k in ROUTE_SETTINGS if os.environ.get(k)}}
         logs = str(self.environment_logs_dir)
         env["ROUTE_RECORDS"] = f"{logs}/route-decisions.jsonl"
         env["ROUTE_RECEIPT"] = f"{logs}/route-receipt.json"
         env["ROUTE_SUBTASK_DIR"] = f"{logs}/subtasks"
         return env
-
-    async def exec_as_agent(self, environment, command: str, env: dict[str, str] | None = None,
-                            cwd: str | None = None, timeout_sec: int | None = None) -> Any:
-        # Only the Pi run command carries --extension; install and version checks keep their env.
-        if "--extension" in command and REMOTE_PLUGIN_DIR in command:
-            env = {**(env or {}), **self._router_env()}
-        return await super().exec_as_agent(environment, command, env=env, cwd=cwd, timeout_sec=timeout_sec)
