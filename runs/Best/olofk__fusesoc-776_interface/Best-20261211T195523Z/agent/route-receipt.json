@@ -1,0 +1,50 @@
+{
+  "kind": "route_receipt",
+  "policy_version": "1.0.0",
+  "engine": "signals",
+  "route_off": false,
+  "calls": 97,
+  "switches": 2,
+  "model_mix": {
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 91,
+      "subtask_calls": 0,
+      "failed_calls": 1,
+      "input_uncached": 84375,
+      "cache_read": 4610112,
+      "cache_write": 0,
+      "output": 29487,
+      "reference_cost_usd": 0.625006,
+      "share_of_calls": 0.938
+    },
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "calls": 6,
+      "subtask_calls": 0,
+      "failed_calls": 0,
+      "input_uncached": 31428,
+      "cache_read": 133056,
+      "cache_write": 0,
+      "output": 1907,
+      "reference_cost_usd": 0.00628,
+      "share_of_calls": 0.062
+    }
+  },
+  "reference_cost_usd": {
+    "uncached_input": 0.087518,
+    "cached_input": 0.463672,
+    "cache_write": 0,
+    "output": 0.080092,
+    "total": 0.631282
+  },
+  "router_overhead_usd": 0,
+  "cache_hit_rate": 0.976,
+  "median_latency_ms": 4336.5,
+  "estimate_pinned_to_A": {
+    "label": "ESTIMATE",
+    "model": "nvidia/stepfun-ai/step-5-preview",
+    "usd": 0.649259,
+    "method": "same token counts priced at A's prices; A-served calls keep their cache split, others get A's observed hit rate in this run"
+  },
+  "prices_note": "reference prices from the policy file (see each model's price_source); actual spend $0 on free tiers",
+  "summary": "copperline-route receipt (policy 1.0.0, engine signals): 97 call(s): nvidia/stepfun-ai/step-5-preview 91 call(s), nvidia/nvidia/nemotron-3.5-lightning-30b-a3b 6 call(s); 2 switch(es). Reference cost $0.6313 (uncached input $0.0875, cached input $0.4637, output $0.0801); cache hit rate 97.6%. ESTIMATE if pinned to nvidia/stepfun-ai/step-5-preview: $0.6493. Actual spend $0 (free tiers)."
+}
