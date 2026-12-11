@@ -1,6 +1,6 @@
 # Copperline routing policy
 
-**Version 1.0.0-rc.5** (the file: `plugin/policy/route-policy.json`). This page says the same thing in
+**Version 1.0.0** (frozen on 11 Dec, before the held-out Best runs) (the file: `plugin/policy/route-policy.json`). This page says the same thing in
 plain words. When the two disagree, the file is what runs. Every rule below names the code that
 applies it and the test that checks it.
 
@@ -58,8 +58,8 @@ later rule can overrule an earlier one. Code: `plugin/src/router.ts`, function `
    *Test:* `router: step down only after calm calls, spacing, and an estimate that pays`.
 5. **Cost ceiling: $1.00 per task.** When the reference cost of a task reaches $1.00, every later
    call goes to the cheap model, unless a floor says otherwise. *Test:* `router: cost ceiling, ...`.
-6. **Latency target: 30 seconds per call.** If the strong model's median time over its last 3 calls
-   is above 30 s, the 4-calm-calls wait for a step-down is waived. The estimate must still pay.
+6. **Latency target: 60 seconds per call.** If the strong model's median time over its last 3 calls
+   is above 60 s, the 4-calm-calls wait for a step-down is waived. The estimate must still pay.
    *Test:* `router: step down only after ...` (case `slow`).
 7. **Context guard.** If the conversation no longer fits in 85% of the cheap model's context window,
    use the strong model, which has a 1M-token window. *Test:* `router: cost ceiling, context guard, ...`.

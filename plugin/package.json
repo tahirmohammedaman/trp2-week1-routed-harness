@@ -1,6 +1,6 @@
 {
   "name": "copperline-route",
-  "version": "1.0.0-rc.5",
+  "version": "1.0.0",
   "description": "Pi 1.8.0 extension: per-call model routing with a versioned policy, prompt-cache-aware switch pricing and decision records.",
   "type": "module",
   "license": "MIT",

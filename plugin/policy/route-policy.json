@@ -1,7 +1,8 @@
 {
-  "policy_version": "1.0.0-rc.5",
+  "policy_version": "1.0.0",
   "updated": "2026-12-11",
   "changelog": [
+    "1.0.0 (2026-12-11, frozen before the held-out Best runs): latency target 30 s -> 60 s. In tuning on AbsaOSS__generate-release-notes-207, Step 5's median over 3 calls reached 30.0 s while A, B and Best shared one NIM key; the latency waiver stepped down to Lightning one call after the first edit, and Lightning ended without a fix (reward 0). On ASPP__pelita-863 Best passed (reward 1). Nothing else changed from rc.5.",
     "1.0.0-rc.5 (2026-12-11): strong tier and pinned model are now Step 5 preview on NIM (stepfun-ai/step-5-preview), chosen with Tahir: Gemini 3.8 Flash's free tier allows 20 requests per day per project, too few for one config. Step 5 and Lightning switch both ways mid-turn (observed), so step-ups happen in the main loop.",
     "1.0.0-rc.4 (2026-12-11): step down only after the first successful edit (step_down.after_first_edit); a step-down is one-way, and in the tuning smoke the cheap model took over during exploration. route_subtask gets a prompt guideline (static, in Pi's system prompt) saying when to use it.",
     "1.0.0-rc.3 (2026-12-11): failover only after 3 consecutive transient failures on the same model (Pi's retry budget), because the tuning smoke on AbsaOSS__generate-release-notes-207 failed over from Gemini on its first 503 and could never return (thought signatures).",
@@ -56,7 +57,7 @@
     "why": "Do not flip-flop: each switch throws away the prompt cache and the other model's thinking."
   },
   "cost_ceiling_usd_per_task": 1.0,
-  "latency_target_ms_per_call": 30000,
+  "latency_target_ms_per_call": 60000,
   "latency_rule": "If the strong model's median latency over its last 3 calls is above the target and no step-up signal is active, the step-down wait (calm_calls) is waived; the estimate must still pay.",
   "failover": {
     "error_patterns": [
