@@ -5,9 +5,11 @@
 // no change to the policy file:
 //   rules    no LLM. Keywords in the task text, decided once per task (like a per-thread router).
 //   signals  no LLM. A hand-set logistic score over session features, re-evaluated every call.
-//   jev      LLM decision model. TypeSafe's Jev on Cloudflare Workers AI, through Pi's
-//            ctx.modelRegistry.classify(). Asked a typed "cheap or strong" question about the task
-//            and the session's recent signals.
+//   classifier  LLM decision model, through Pi's ctx.modelRegistry.classify(): asked a typed
+//            "cheap or strong" question about the task and the session's recent signals. Default
+//            model Cloudflare's Clef (@cf/cloudflare/clef) on Workers AI; TypeSafe's Jev uses the same
+//            API but Cloudflare bills it as a provider model (HTTP 402 without paid credits, observed
+//            2026-12-11), so it is configurable, not the default.
 // Engine settings live in plugin/engines/<name>.json, not in the policy file. A confidence below the
 // policy's min_engine_confidence (e.g. Jev unreachable, confidence 0) makes the policy use its default tier.
 import type { SessionFeatures } from "./features.ts";
@@ -37,7 +39,7 @@ export interface RoutingEngine {
 
 /** What an engine may reach outside itself. Only the jev engine uses it. */
 export interface EngineIO {
-  classify?: (state: Record<string, unknown>, question: Record<string, unknown>, signal?: AbortSignal) => Promise<any>;
+  classify?: (provider: string, model: string, state: Record<string, unknown>, question: Record<string, unknown>, signal?: AbortSignal) => Promise<any>;
 }
 
 // ---------------------------------------------------------------- rules engine (no LLM)
@@ -122,20 +124,23 @@ export class SignalsEngine implements RoutingEngine {
   }
 }
 
-// ---------------------------------------------------------------- jev engine (LLM decision model)
+// ---------------------------------------------------------------- classifier engine (LLM decision model)
 
-export interface JevEngineConfig {
+export interface ClassifierEngineConfig {
+  /** Pi classifier model, e.g. cloudflare-workers-ai + @cf/cloudflare/clef. */
+  provider: string;
+  model: string;
   /** Re-ask Jev at most every N calls unless the active signals change. */
   reask_every_calls: number;
   max_task_chars: number;
   timeout_ms: number;
 }
 
-export class JevEngine implements RoutingEngine {
-  readonly name = "jev";
+export class ClassifierEngine implements RoutingEngine {
+  readonly name = "classifier";
   private last: { key: string; call: number; advice: EngineAdvice } | null = null;
-  private readonly cfg: JevEngineConfig;
-  constructor(cfg: JevEngineConfig) {
+  private readonly cfg: ClassifierEngineConfig;
+  constructor(cfg: ClassifierEngineConfig) {
     this.cfg = cfg;
   }
 
@@ -145,7 +150,7 @@ export class JevEngine implements RoutingEngine {
       return { ...this.last.advice, cached: true, usage: null };
     }
     if (!io?.classify) {
-      return { engine: this.name, tier: "cheap", effort: "medium", confidence: 0, reason: "Jev not reachable (no classifier model with credentials)", usage: null };
+      return { engine: this.name, tier: "cheap", effort: "medium", confidence: 0, reason: "classifier not reachable (no classifier model with credentials)", usage: null };
     }
     const state = {
       task: f.taskText.slice(0, this.cfg.max_task_chars),
@@ -172,10 +177,10 @@ export class JevEngine implements RoutingEngine {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), this.cfg.timeout_ms);
     try {
-      const r = await io.classify(state, question, ac.signal);
+      const r = await io.classify(this.cfg.provider, this.cfg.model, state, question, ac.signal);
       const a = r?.answers?.tier;
       if (r?.stopReason !== "stop" || a?.type !== "choice") {
-        return { engine: this.name, tier: "cheap", effort: "medium", confidence: 0, reason: `Jev gave no answer (${r?.stopReason ?? "unknown"}${r?.errorMessage ? `: ${String(r.errorMessage).slice(0, 120)}` : ""})`, usage: usageOf(r) };
+        return { engine: this.name, tier: "cheap", effort: "medium", confidence: 0, reason: `classifier gave no answer (${r?.stopReason ?? "unknown"}${r?.errorMessage ? `: ${String(r.errorMessage).slice(0, 120)}` : ""})`, usage: usageOf(r) };
       }
       const pStrong = Number(a.probabilities?.strong ?? 0);
       const advice: EngineAdvice = {
@@ -183,14 +188,14 @@ export class JevEngine implements RoutingEngine {
         tier: pStrong >= 0.5 ? "strong" : "cheap",
         effort: "medium",
         confidence: round3(Math.abs(pStrong - 0.5) * 2),
-        reason: `Jev p(strong)=${pStrong.toFixed(2)}`,
-        detail: { p_strong: round3(pStrong), jev_confidence: a.confidence ?? null },
+        reason: `${this.cfg.model} p(strong)=${pStrong.toFixed(2)}`,
+        detail: { model: `${this.cfg.provider}/${this.cfg.model}`, p_strong: round3(pStrong), model_confidence: a.confidence ?? null, priced_input_per_mtok: r?.priced_input_per_mtok ?? null },
         usage: usageOf(r),
       };
       this.last = { key, call: f.callIndex, advice };
       return advice;
     } catch (e) {
-      return { engine: this.name, tier: "cheap", effort: "medium", confidence: 0, reason: `Jev call failed: ${String(e).slice(0, 160)}`, usage: null };
+      return { engine: this.name, tier: "cheap", effort: "medium", confidence: 0, reason: `classifier call failed: ${String(e).slice(0, 160)}`, usage: null };
     } finally {
       clearTimeout(timer);
     }
@@ -207,6 +212,6 @@ const round3 = (x: number) => Math.round(x * 1000) / 1000;
 export function makeEngine(name: string, configs: Record<string, any>): RoutingEngine {
   if (name === "rules") return new RulesEngine(configs.rules);
   if (name === "signals") return new SignalsEngine(configs.signals);
-  if (name === "jev") return new JevEngine(configs.jev);
-  throw new Error(`unknown engine ${name} (rules | signals | jev)`);
+  if (name === "classifier") return new ClassifierEngine(configs.classifier);
+  throw new Error(`unknown engine ${name} (rules | signals | classifier)`);
 }

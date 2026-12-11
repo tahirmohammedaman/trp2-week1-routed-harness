@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { JevEngine, RulesEngine, SignalsEngine, makeEngine, type EngineAdvice } from "../src/engine.ts";
+import { ClassifierEngine, RulesEngine, SignalsEngine, makeEngine, type EngineAdvice } from "../src/engine.ts";
 import { extractFeatures, type SessionFeatures } from "../src/features.ts";
 import { floorFor, priceUsage, validatePolicy } from "../src/policy.ts";
 import { advanceState, decide, initialState, switchLosses, type DecideInput } from "../src/router.ts";
@@ -64,7 +64,7 @@ test("features: a new user message starts a new turn for the tool-call models", 
 // ---------------------------------------------------------------- engines
 
 test("engines share one interface and swap by name; their settings live outside the policy file", async () => {
-  for (const name of ["rules", "signals", "jev"]) {
+  for (const name of ["rules", "signals", "classifier"]) {
     const e = makeEngine(name, { [name]: read(`../engines/${name}.json`) });
     const a = await e.advise(features({ callIndex: 0 }));
     assert.equal(e.name, name);
@@ -90,14 +90,14 @@ test("rules engine reads the task text", async () => {
   assert.equal((await r.advise(features({ taskText: "race condition in the async proxy timeout" }))).tier, "strong");
 });
 
-test("jev engine: answer parsed from classify; failure and absence give confidence 0 (policy default applies)", async () => {
-  const j = new JevEngine(read("../engines/jev.json"));
+test("classifier engine: answer parsed from classify; failure and absence give confidence 0 (policy default applies)", async () => {
+  const j = new ClassifierEngine(read("../engines/classifier.json"));
   const ok = await j.advise(features(), { classify: async () => ({ stopReason: "stop", answers: { tier: { type: "choice", probabilities: { cheap: 0.2, strong: 0.8 } } }, usage: { input: 900, output: 0 } }) });
   assert.equal(ok.tier, "strong");
   assert.equal(ok.usage?.input, 900);
   const cached = await j.advise(features({ callIndex: 4 }), { classify: async () => { throw new Error("must not be called"); } });
   assert.equal(cached.cached, true);
-  const j2 = new JevEngine(read("../engines/jev.json"));
+  const j2 = new ClassifierEngine(read("../engines/classifier.json"));
   assert.equal((await j2.advise(features(), { classify: async () => { throw new Error("401"); } })).confidence, 0);
   assert.equal((await j2.advise(features(), {})).confidence, 0);
 });

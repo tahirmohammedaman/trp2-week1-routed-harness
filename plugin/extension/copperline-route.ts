@@ -12,7 +12,7 @@
 //
 // Load:  pi -e plugin/extension/copperline-route.ts --provider copperline --model auto
 // Env:   ROUTE=off           kill switch: every call goes to the policy's pinned model (config A)
-//        ROUTE_ENGINE        rules | signals | jev (default signals)
+//        ROUTE_ENGINE        rules | signals | classifier (default signals)
 //        ROUTE_POLICY        path to route-policy.json (default ../policy/route-policy.json)
 //        ROUTE_RECORDS       JSONL decision records (default <cwd>/route-decisions.jsonl)
 //        ROUTE_RECEIPT       receipt JSON (default <cwd>/route-receipt.json)
@@ -109,10 +109,11 @@ export default function (pi: any) {
   });
 
   const engineIO = (ctx: any): EngineIO => ({
-    classify: async (st, question, signal) => {
-      const jev = ctx.modelRegistry.findOfType?.("classifier", "cloudflare-workers-ai", "typesafe/jev");
-      if (!jev) throw new Error("classifier cloudflare-workers-ai/typesafe/jev not in the catalog");
-      return ctx.modelRegistry.classify(jev, { state: st, questions: question }, { signal });
+    classify: async (provider, model, st, question, signal) => {
+      const m = ctx.modelRegistry.findOfType?.("classifier", provider, model);
+      if (!m) throw new Error(`classifier ${provider}/${model} not in the catalog`);
+      const r = await ctx.modelRegistry.classify(m, { state: st, questions: question }, { signal });
+      return { ...r, priced_input_per_mtok: m.cost?.input ?? null };
     },
   });
 
@@ -230,8 +231,8 @@ export default function (pi: any) {
         decide_ms: Date.now() - t0,
       };
       if (advice.usage) {
-        // Jev's own call, priced at the catalog's Workers AI rate ($0.042 / Mtok input, checked in Pi 1.8.0's catalog).
-        routerOverheadUsd += (advice.usage.input * 0.042) / 1e6;
+        // The decision model's own call, priced at its Pi 1.8.0 catalog rate (Clef $0.24 / Mtok input).
+        routerOverheadUsd += (advice.usage.input * Number((advice.detail as any)?.priced_input_per_mtok ?? 0.24)) / 1e6;
       }
       state = advanceState(state, { ...d, action: pending.action, tier: pending.tier ?? d.tier }, f.activeSignals.length, f.callIndex);
       return { model, thinkingLevel: d.effort, state: { tier: state.tier, switches: state.switches } };
