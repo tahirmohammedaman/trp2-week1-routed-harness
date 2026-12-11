@@ -1,19 +1,23 @@
-"""Harbor 0.28.0 agent: Harbor's own Pi agent, plus the copperline-route plugin.
+"""Harbor 0.28.0 agents for this repository: Harbor's own Pi agent with two changes.
 
-Harbor's `pi` agent has no pass-through for `--extension`, so this subclass:
-  * pins Pi to 1.8.0 (the version every observation in this repo used),
-  * uploads plugin/ into the task container (configure),
-  * adds `--extension .../copperline-route.ts` to Pi's command line (build_cli_flags),
-  * adds to Pi's environment the provider keys the router may switch to, read from Harbor's own
-    process environment in code, so they never appear on a command line or in the job config,
-  * points the plugin's decision records and receipt at Pi's log dir, which Harbor copies back.
+1. Install (all configurations). Harbor's Pi install fetches nvm from raw.githubusercontent.com and
+   git-clones it from github.com in every trial. From this machine GitHub serves at ~0.5-12 KB/s
+   (measured 2026-12-11, see runs/observations/), so one install can take longer than the task. The
+   install below uploads one tarball instead: node 22.23.5 and Pi 1.8.0, copied out of our pinned
+   image localhost/trp2-pi:1.8.0 (scripts/make_pi_bundle.sh). It writes ~/.nvm/nvm.sh as a one-line
+   PATH export, because Harbor's run command sources that file. Same Pi, same version, same run
+   command for A, B and Best.
+2. Plugin (Best only, CopperlinePi). Uploads plugin/, adds `--extension .../copperline-route.ts` to
+   Pi's command line, adds the provider keys the router may switch to (read from Harbor's own
+   process environment in code: never on a command line or in the job config), and points the
+   plugin's records and receipt at Pi's log dir, which Harbor copies back.
 
-Everything else (install, the run command, token accounting, trajectory) is Harbor's code.
+Everything else (the run command, token accounting, trajectory) is Harbor's code.
 
-  harbor run -e podman -a harbor_agent.copperline_pi:CopperlinePi -m copperline/auto ...
+  A / B:  -a harbor_agent.copperline_pi:PinnedPi -m google/gemini-3.8-flash   (or the NIM model)
+  Best:   -a harbor_agent.copperline_pi:CopperlinePi -m copperline/auto
 
 With ROUTE=off in Harbor's environment the plugin loads but pins model A (the kill switch).
-The same class without the plugin is `-a pi --ak version=1.8.0`, used for configs A and B.
 """
 from __future__ import annotations
 
@@ -24,21 +28,56 @@ from typing import Any
 
 from harbor.agents.installed.pi import Pi
 
-PLUGIN_DIR = Path(__file__).resolve().parent.parent / "plugin"
+REPO = Path(__file__).resolve().parent.parent
+PLUGIN_DIR = REPO / "plugin"
 REMOTE_PLUGIN_DIR = "/installed-agent/copperline"
+REMOTE_PI_DIR = "/installed-agent/pi"
 PI_VERSION = "1.8.0"
+BUNDLE = Path(os.environ.get("PI_BUNDLE", Path.home() / "trp/pi-bundle/pi-1.8.0-node-22.23.5.tar.gz"))
 
-# Keys the router may need: both pool providers and Jev's account. Names only; values come from
-# os.environ at run time (scripts/run_config.sh exports them from the git-ignored .env).
+# Keys the router may need: both pool providers and the classifier's account. Names only; values come
+# from os.environ at run time (scripts/run_config.sh exports them from the git-ignored .env).
 ROUTER_KEYS = ("GEMINI_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_KEY", "CLOUDFLARE_ACCOUNT_ID")
 # Non-secret plugin settings passed through when set.
-ROUTE_SETTINGS = ("ROUTE", "ROUTE_ENGINE", "ROUTE_POLICY_VERSION_EXPECT")
+ROUTE_SETTINGS = ("ROUTE", "ROUTE_ENGINE")
 
 
-class CopperlinePi(Pi):
+class BundledPi(Pi):
+    """Harbor's Pi agent, installed from a local bundle of the pinned Pi instead of from GitHub/npm."""
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         kwargs.setdefault("version", PI_VERSION)
         super().__init__(*args, **kwargs)
+
+    async def install(self, environment) -> None:
+        if not BUNDLE.exists():
+            raise RuntimeError(f"Pi bundle not found: {BUNDLE} (run scripts/make_pi_bundle.sh)")
+        await environment.exec(command=f"mkdir -p {REMOTE_PI_DIR}", user="root")
+        await environment.upload_file(BUNDLE, "/installed-agent/pi-bundle.tar.gz")
+        await environment.exec(
+            command=f"tar -C {REMOTE_PI_DIR} -xzf /installed-agent/pi-bundle.tar.gz && rm /installed-agent/pi-bundle.tar.gz && chmod -R a+rX {REMOTE_PI_DIR}",
+            user="root",
+        )
+        await self.exec_as_agent(
+            environment,
+            command=(
+                'mkdir -p "$HOME/.nvm" && '
+                f"printf 'export PATH={REMOTE_PI_DIR}/bin:$PATH\\n' > \"$HOME/.nvm/nvm.sh\" && "
+                '. "$HOME/.nvm/nvm.sh" && pi --version'
+            ),
+        )
+
+
+class PinnedPi(BundledPi):
+    """Configurations A and B: Pi pinned to one model, no plugin."""
+
+    @staticmethod
+    def name() -> str:
+        return "pinned-pi"
+
+
+class CopperlinePi(BundledPi):
+    """Configuration Best: Pi with the copperline-route plugin on copperline/auto."""
 
     @staticmethod
     def name() -> str:

@@ -1,0 +1,5 @@
+services:
+  main:
+    build:
+      args:
+        UV_URL: http://host.containers.internal:8765/install.sh

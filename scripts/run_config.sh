@@ -20,6 +20,9 @@ keys="${TRP2_KEYS_FILE:-$repo/.env}"
 jobs="${HARBOR_JOBS:-$HOME/trp/harbor-jobs}"
 gem_idx="${GEMINI_KEY_INDEX:-1}"
 mkdir -p "$jobs"
+# Task images install uv from GitHub releases (~12 KB/s from here); serve the same release locally.
+uv_overlay="${UV_MIRROR_DIR:-$HOME/trp/uv-mirror}/compose-uv-mirror.yaml"
+curl -fsS -o /dev/null http://127.0.0.1:8765/install.sh || { echo "uv mirror not running: scripts/uv_mirror.sh" >&2; exit 3; }
 
 getkey() { grep -E "^$1=.+" "$keys" | head -n1 | cut -d= -f2-; }
 export GEMINI_API_KEY="$(getkey "GEMINI_API_KEY_${gem_idx}")"
@@ -32,8 +35,8 @@ while read -r id; do args+=(-i "swe-rebench/$id"); done < <(grep -oE '^[A-Za-z0-
 [ "${#args[@]}" -gt 0 ] || { echo "no task ids in $ids_file" >&2; exit 2; }
 
 case "$cfg" in
-  A)    agent=(-a pi --ak version=1.8.0 -m google/gemini-3.8-flash) ;;
-  B)    agent=(-a pi --ak version=1.8.0 -m nvidia/nvidia/nemotron-3.5-lightning-30b-a3b) ;;
+  A)    agent=(-a harbor_agent.copperline_pi:PinnedPi -m google/gemini-3.8-flash) ;;
+  B)    agent=(-a harbor_agent.copperline_pi:PinnedPi -m nvidia/nvidia/nemotron-3.5-lightning-30b-a3b) ;;
   Best) agent=(-a harbor_agent.copperline_pi:CopperlinePi -m copperline/auto --skip-credential-checks)
         export ROUTE_ENGINE="${ROUTE_ENGINE:-signals}" ;;
   *) echo "config must be A, B or Best" >&2; exit 2 ;;
@@ -43,4 +46,4 @@ name="${cfg}-$(date -u +%Y%m%dT%H%M%SZ)${JOB_SUFFIX:+-$JOB_SUFFIX}"
 echo "[run_config] config=$cfg tasks=$(( ${#args[@]} / 2 )) job=$name engine=${ROUTE_ENGINE:-n/a} gemini_key=$gem_idx" >&2
 cd "$repo"
 PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}" exec harbor run -e podman -d swe-rebench/swe-rebench-leaderboard "${args[@]}" \
-  "${agent[@]}" -n 1 -o "$jobs" --job-name "$name" -y -q "$@"
+  "${agent[@]}" --extra-docker-compose "$uv_overlay" --no-delete -n 1 -o "$jobs" --job-name "$name" -y -q "$@"
