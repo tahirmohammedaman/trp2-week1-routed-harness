@@ -1,7 +1,8 @@
 {
-  "policy_version": "1.0.0-rc.4",
+  "policy_version": "1.0.0-rc.5",
   "updated": "2026-12-11",
   "changelog": [
+    "1.0.0-rc.5 (2026-12-11): strong tier and pinned model are now Step 5 preview on NIM (stepfun-ai/step-5-preview), chosen with Tahir: Gemini 3.8 Flash's free tier allows 20 requests per day per project, too few for one config. Step 5 and Lightning switch both ways mid-turn (observed), so step-ups happen in the main loop.",
     "1.0.0-rc.4 (2026-12-11): step down only after the first successful edit (step_down.after_first_edit); a step-down is one-way, and in the tuning smoke the cheap model took over during exploration. route_subtask gets a prompt guideline (static, in Pi's system prompt) saying when to use it.",
     "1.0.0-rc.3 (2026-12-11): failover only after 3 consecutive transient failures on the same model (Pi's retry budget), because the tuning smoke on AbsaOSS__generate-release-notes-207 failed over from Gemini on its first 503 and could never return (thought signatures).",
     "1.0.0-rc.2 (2026-12-11): start on the strong tier (default_tier strong; the signals engine abstains on the first call); a switch to a provider that requires its own thought signatures (Gemini) is refused once another model has made tool calls in the current turn, because Gemini 3.8 Flash answers HTTP 400 (observed 2026-12-11, runs/observations/20261211T154831Z-midturn-switch-probe); a step-up refused for that reason sends route_subtask to the strong tier instead; NIM cache price set from evidence (NIM reported cached tokens).",
@@ -11,14 +12,14 @@
   ],
   "notes": "Read POLICY.md for this file in plain words. Engine settings live in plugin/engines/<name>.json, outside this file, so swapping engines (ROUTE_ENGINE) never touches the policy. The engine only advises a tier and an effort; every rule below is applied by plugin/src/router.ts after the engine has answered. Prices are reference prices in USD per million tokens (we pay $0 on free tiers; the program allows reference prices times provider-reported usage). Sources and check dates are in each model's price_source.",
   "tiers": {
-    "strong": "google/gemini-3.8-flash",
+    "strong": "nvidia/stepfun-ai/step-5-preview",
     "cheap": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
   },
-  "pinned_model_when_off": "google/gemini-3.8-flash",
+  "pinned_model_when_off": "nvidia/stepfun-ai/step-5-preview",
   "effort": {
     "strong": "medium",
     "cheap": "medium",
-    "why": "medium is Pi 1.8.0's default thinking level, which configurations A and B run at. v1 never changes effort mid-session: on Gemini a different thinking level is a different request shape and is priced like a switch (tutorial 11 Dec)."
+    "why": "medium is Pi 1.8.0's default thinking level, which configurations A and B run at. v1 never changes effort mid-session: a different thinking level changes the request and is priced like a switch (tutorial 11 Dec)."
   },
   "default_tier": "strong",
   "min_engine_confidence": 0.3,
@@ -45,7 +46,7 @@
   "step_down": {
     "calm_calls": 4,
     "only_if_estimate_pays": true,
-    "why": "Go to the cheap model only after the strong model has made its first successful edit (it plans and starts the change) and then 4 calls in a row with no sign of struggle, and only if the estimate says switching costs less than staying over the horizon. A step-down is one-way within a task: Gemini cannot take back a turn with the cheap model's tool calls in it.",
+    "why": "Go to the cheap model only after the strong model has made its first successful edit (it plans and starts the change) and then 4 calls in a row with no sign of struggle, and only if the estimate says switching costs less than staying over the horizon.",
     "after_first_edit": true
   },
   "no_switch": {
@@ -77,13 +78,13 @@
   },
   "context_guard": {
     "max_fraction_of_window": 0.85,
-    "why": "If the prompt no longer fits comfortably in the cheap model's context window, use the strong model (1M window)."
+    "why": "If the prompt no longer fits comfortably in the cheap model's context window (262K), use the strong model (1M window)."
   },
   "subtasks": {
     "tier": "cheap",
     "max_spec_chars": 6000,
     "timeout_s": 900,
-    "why": "A sub-task starts from a written spec in a fresh context, so its cache is cold on any model: the cheap model is the default. When a step-up is due but refused (thought signatures), sub-tasks go to the strong model: a fresh context has no foreign tool calls, so Gemini accepts it.",
+    "why": "A sub-task starts from a written spec in a fresh context, so its cache is cold on any model: the cheap model is the default. When a step-up is due but refused (a provider that needs its own thought signatures, see provider_constraints), sub-tasks go to the strong model. With the rc.5 pool (both models on NIM) no step-up is refused.",
     "tier_when_step_up_blocked": "strong"
   },
   "models": {
@@ -95,7 +96,8 @@
       "cache_ttl_s": 300,
       "ttl_basis": "assumed: Gemini implicit caching, lifetime not published; observed 2026-12-09 in runs/observations/: hits are unreliable",
       "min_cache_prefix_tokens": 4096,
-      "price_source": "$0.75 in / $3.75 out / $0.075 cached per Mtok, introductory to 31 Dec 2026 (doubles 1 Jan 2027). Secondary sources agreeing, checked 2026-12-11: https://apidog.com/blog/gemini-3-8-flash-pricing/ , https://eesel.ai/blog/gemini-3-8-flash-pricing ; official page https://ai.google.dev/pricing not read directly."
+      "price_source": "$0.75 in / $3.75 out / $0.075 cached per Mtok, introductory to 31 Dec 2026 (doubles 1 Jan 2027). Secondary sources agreeing, checked 2026-12-11: https://apidog.com/blog/gemini-3-8-flash-pricing/ , https://eesel.ai/blog/gemini-3-8-flash-pricing ; official page https://ai.google.dev/pricing not read directly.",
+      "note": "No longer in the pool (rc.5): the free tier allows 20 requests per day per project (observed 2026-12-11). Kept so that earlier attempts and observations can still be priced."
     },
     "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
       "input": 0.1,
@@ -105,13 +107,23 @@
       "cache_ttl_s": 300,
       "ttl_basis": "observed 2026-12-11: NIM reported cacheRead 2112 on repeated prefixes within seconds (runs/observations/20261211T154831Z-midturn-switch-probe/live-copperline-auto); lifetime not published, 300 s assumed",
       "min_cache_prefix_tokens": null,
-      "price_source": "Conservative reference: the highest of the published per-Mtok prices found on 2026-12-11 ($0.10 in / $0.25 out, TypingMind's OpenRouter estimate https://custom.typingmind.com/tools/estimate-llm-usage-costs/openrouter/nemotron-3-5-lightning ; others: $0.07/$0.20 Maxim, $0.06/$0.16 LLMReference, $0.05/$0.20 Fireworks and NVIDIA API). NIM free endpoint costs us $0. Gap to Gemini 3.8 Flash: 7.5x input, 15x output. Cache read $0.02 = the 20% ratio of Fireworks' listing ($0.01 read / $0.05 input) applied to our $0.10 reference; no NIM cache price is published."
+      "price_source": "Conservative reference: the highest of the published per-Mtok prices found on 2026-12-11 ($0.10 in / $0.25 out, TypingMind's OpenRouter estimate https://custom.typingmind.com/tools/estimate-llm-usage-costs/openrouter/nemotron-3-5-lightning ; others: $0.07/$0.20 Maxim, $0.06/$0.16 LLMReference, $0.05/$0.20 Fireworks and NVIDIA API). NIM free endpoint costs us $0. Gap to Step 5 preview ($1.00/$2.70): 10x input, 10.8x output. Cache read $0.02 = the 20% ratio of Fireworks' listing ($0.01 read / $0.05 input) applied to our $0.10 reference; no NIM cache price is published."
+    },
+    "nvidia/stepfun-ai/step-5-preview": {
+      "input": 1.0,
+      "cache_read": 0.1,
+      "cache_write_multiple": 1.0,
+      "output": 2.7,
+      "cache_ttl_s": 300,
+      "ttl_basis": "observed 2026-12-11: NIM reported cached tokens for Step 5 on repeated prefixes within seconds, and once across sessions (runs/observations/20261211T193000Z-nim-strong-model-and-switch-probe); lifetime not published, 300 s assumed",
+      "min_cache_prefix_tokens": null,
+      "price_source": "StepFun first-party API list price $1.00 in / $2.70 out per Mtok, several secondary sources agreeing, checked 2026-12-11: https://aiweekly.co/alerts/stepfun-ships-step-5-preview-api-a-600b-moe-at-1270-that-scores-44-on , https://artificialanalysis.ai/models/step-5 , https://vercel.com/ai-gateway/models/step-5-preview . Cache read: sources say $0.05 or $0.10; we use the higher, $0.10. NIM free endpoint costs us $0. Gap to Nemotron 3.5 Lightning ($0.10/$0.25): 10x input, 10.8x output."
     }
   },
   "provider_constraints": {
     "needs_own_thought_signatures": [
       "google"
     ],
-    "why": "Gemini 3 requires a thought_signature on every function call of the current turn; Pi 1.8.0 sends another model's tool calls without one, and Gemini 3.8 Flash answers HTTP 400 (observed 2026-12-11). So once the cheap model has made a tool call in a task, that task cannot move back to Gemini; the plugin refuses such a switch instead of rewriting the request."
+    "why": "Gemini 3 requires a thought_signature on every function call of the current turn; Pi 1.8.0 sends another model's tool calls without one, and Gemini 3.8 Flash answers HTTP 400 (observed 2026-12-11). So once the cheap model has made a tool call in a task, that task cannot move back to Gemini; the plugin refuses such a switch instead of rewriting the request. No model in the rc.5 pool is on google, so this rule does not fire with the current tiers; it stays for any pool that includes Gemini."
   }
 }

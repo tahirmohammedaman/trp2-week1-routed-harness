@@ -3,7 +3,7 @@
 #
 #   scripts/run_config.sh <A|B|Best> <ids-file> [extra harbor args...]
 #
-#   A     Pi 1.8.0 pinned to the strongest pool model (Gemini 3.8 Flash), default effort
+#   A     Pi 1.8.0 pinned to the strongest pool model (Step 5 preview on NVIDIA NIM), default effort
 #   B     Pi 1.8.0 pinned to the cheapest pool model (Nemotron 3.5 Lightning on NVIDIA NIM)
 #   Best  Pi 1.8.0 with the copperline-route plugin on copperline/auto (ROUTE_ENGINE, default signals)
 #
@@ -35,7 +35,7 @@ while read -r id; do args+=(-i "swe-rebench/$id"); done < <(grep -oE '^[A-Za-z0-
 [ "${#args[@]}" -gt 0 ] || { echo "no task ids in $ids_file" >&2; exit 2; }
 
 case "$cfg" in
-  A)    agent=(-a harbor_agent.copperline_pi:PinnedPi -m google/gemini-3.8-flash) ;;
+  A)    agent=(-a harbor_agent.copperline_pi:PinnedPi -m nvidia/stepfun-ai/step-5-preview) ;;
   B)    agent=(-a harbor_agent.copperline_pi:PinnedPi -m nvidia/nvidia/nemotron-3.5-lightning-30b-a3b) ;;
   Best) agent=(-a harbor_agent.copperline_pi:CopperlinePi -m copperline/auto --skip-credential-checks)
         export ROUTE_ENGINE="${ROUTE_ENGINE:-signals}" ;;

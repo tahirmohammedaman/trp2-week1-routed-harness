@@ -82,19 +82,21 @@ test("plugin_loaded record, per-call decisions joined with usage, compaction res
   assert.equal(typeof sw.usage.cache_read, "number");
   assert.ok(sw.engine_input && sw.engine_output && sw.reference_cost_usd);
 
-  // after the step-down, two struggle signals: step-up refused (Gemini thought signatures)
+  // after the step-down, two struggle signals: step-up in the main loop (rc.5 pool switches both ways)
   for (let k = 0; k < 3; k++) {
     last = await route({ reason: "continuation", messages, previous: { model: last.model }, thinkingLevel: "medium" });
-    const a = { ...assistant(N, { input: 800, cacheRead: 0, output: 100 }), content: [{ type: "toolCall", id: `f${k}`, name: "bash", arguments: { command: "pytest -x" } }] };
+    const a = { ...assistant(`${last.model.provider}/${last.model.id}`, { input: 800, cacheRead: 0, output: 100 }), content: [{ type: "toolCall", id: `f${k}`, name: "bash", arguments: { command: "pytest -x" } }] };
     await emit("message_end", { message: a });
     messages.push(a, { role: "toolResult", toolCallId: `f${k}`, toolName: "bash", isError: true, content: [{ type: "text", text: "1 failed" }] });
   }
   last = await route({ reason: "continuation", messages, previous: { model: last.model }, thinkingLevel: "medium" });
-  await emit("message_end", { message: assistant(N, { input: 900, cacheRead: 0, output: 100 }) });
-  const blocked = records().filter((r) => r.kind === "decision").at(-1);
-  assert.equal(blocked.rule_fired, "no_switch:thought_signature");
-  assert.equal(blocked.served_model, N);
-  assert.equal(blocked.step_up_blocked, true);
+  await emit("message_end", { message: assistant(`${last.model.provider}/${last.model.id}`, { input: 900, cacheRead: 0, output: 100 }) });
+  const after = records().filter((r) => r.kind === "decision" && r.call_index > sw.call_index);
+  const up = after.find((r) => r.action === "switch");
+  assert.ok(up, "struggle signals step the task back up");
+  assert.match(up.rule_fired, /^(step_up|engine_up)$/);
+  assert.equal(up.served_model, G);
+  assert.equal(up.step_up_blocked, false);
 
   // compaction resets the ledger
   await emit("session_compact", { reason: "threshold", compactionEntry: { tokensBefore: 90000, tokensAfter: 8000 } });
@@ -112,7 +114,7 @@ test("plugin_loaded record, per-call decisions joined with usage, compaction res
   assert.ok(existsSync(process.env.ROUTE_RECEIPT!));
   const receipt = JSON.parse(readFileSync(process.env.ROUTE_RECEIPT!, "utf8"));
   assert.equal(receipt.calls, 11);
-  assert.equal(receipt.switches, 1);
+  assert.equal(receipt.switches, 2);
   assert.equal(receipt.estimate_pinned_to_A.label, "ESTIMATE");
 });
 

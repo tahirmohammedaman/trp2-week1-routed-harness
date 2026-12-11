@@ -15,6 +15,10 @@ const policy = validatePolicy(read("../policy/route-policy.json"));
 const G = policy.tiers.strong;
 const N = policy.tiers.cheap;
 const T = policy.step_up.thresholds;
+// The rc.5 pool has no Gemini model; the thought-signature rule stays in the code for any pool that
+// does, so its tests run against the same policy with Gemini 3.8 Flash as the strong tier.
+const GEM = "google/gemini-3.8-flash";
+const gemPolicy = validatePolicy({ ...read("../policy/route-policy.json"), tiers: { strong: GEM, cheap: N }, pinned_model_when_off: GEM });
 
 // ---- message builders (Pi 1.8.0 shapes)
 let tc = 0;
@@ -154,21 +158,29 @@ test("router: step up needs two signals; one is not enough", () => {
 
 test("router: Gemini cannot take back a turn with another model's tool calls (observed HTTP 400): step-up refused, sub-tasks go strong", () => {
   const st = { ...initialState(), tier: "cheap" as const, lastSwitchCall: 0 };
-  const d = decide(input({ state: st, currentModel: N, features: features({ callIndex: 6, activeSignals: ["failed_commands", "failing_tests"], turnToolCallModels: [G, N] }) }));
+  const d = decide(input({ policy: gemPolicy, state: st, currentModel: N, features: features({ callIndex: 6, activeSignals: ["failed_commands", "failing_tests"], turnToolCallModels: [GEM, N] }) }));
   assert.equal(d.rule, "no_switch:thought_signature");
   assert.equal(d.model, N);
   assert.equal(d.step_up_blocked, true);
   assert.equal(advanceState(st, d, 2, 6).stepUpBlocked, true);
   // Gemini -> Nemotron is fine (observed): no constraint on the cheap provider
-  const down = decide(input({ state: { ...initialState(), tier: "strong", calmCalls: 9, lastSwitchCall: null }, currentModel: G, features: features({ turnToolCallModels: [G] }), estimateFor: () => ({ stay_usd: 0.01, switch_usd: 0.001, cheaper: "switch", horizon: 3 } as any) }));
+  const down = decide(input({ policy: gemPolicy, state: { ...initialState(), tier: "strong", calmCalls: 9, lastSwitchCall: null }, currentModel: GEM, features: features({ turnToolCallModels: [GEM] }), estimateFor: () => ({ stay_usd: 0.01, switch_usd: 0.001, cheaper: "switch", horizon: 3 } as any) }));
   assert.equal(down.rule, "step_down");
   assert.equal(down.model, N);
+  // rc.5 pool (Step 5 and Lightning, both on NIM; observed to switch both ways): the same step-up goes through
+  const up = decide(input({ state: st, currentModel: N, features: features({ callIndex: 6, activeSignals: ["failed_commands", "failing_tests"], turnToolCallModels: [G, N] }) }));
+  assert.equal(up.rule, "step_up");
+  assert.equal(up.model, G);
+  assert.equal(up.step_up_blocked, false);
 });
 
 test("router: a refused switch that leaves a task under its floor is flagged, not hidden", () => {
   const st = { ...initialState(), tier: "cheap" as const, lastSwitchCall: 0 };
-  const d = decide(input({ state: st, currentModel: N, features: features({ paths: ["payments/ledger.py"], turnToolCallModels: [N] }) }));
+  const d = decide(input({ policy: gemPolicy, state: st, currentModel: N, features: features({ paths: ["payments/ledger.py"], turnToolCallModels: [N] }) }));
   assert.equal(d.floor_blocked, true);
+  const met = decide(input({ state: st, currentModel: N, features: features({ paths: ["payments/ledger.py"], turnToolCallModels: [N] }) }));
+  assert.equal(met.model, G, "with the rc.5 pool the floor is met in the main loop");
+  assert.equal(met.floor_blocked, false);
   assert.match(d.steps.join(" "), /FLOOR floor:sensitive-paths NOT MET/);
 });
 
@@ -203,8 +215,9 @@ test("router: cost ceiling, context guard, failover, kill switch", () => {
 });
 
 test("switch losses name the cache, thinking and provider format", () => {
-  const l = switchLosses(G, N, { cachedTokensOnFrom: 18000, hasThinking: true, prefixTokens: 21000 });
+  const l = switchLosses(GEM, N, { cachedTokensOnFrom: 18000, hasThinking: true, prefixTokens: 21000 });
   assert.equal(l.length, 4);
+  assert.equal(switchLosses(G, N, { cachedTokensOnFrom: 18000, hasThinking: true, prefixTokens: 21000 }).length, 3, "same provider (NIM): no format change");
   assert.match(l.join(" "), /18000 tokens/);
   assert.deepEqual(switchLosses(G, G, { cachedTokensOnFrom: 1, hasThinking: true, prefixTokens: 1 }), []);
 });
