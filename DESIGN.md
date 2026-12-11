@@ -1,0 +1,105 @@
+# Design: copperline-route (Pi 1.8.0 plugin)
+
+## Shape
+
+```
+Pi agent loop ──► copperline/auto (virtual model) .route(request)    ← before EVERY LLM call
+                    features.ts   signals read from request.messages
+                    engine.ts     advice {tier, effort, confidence}    (rules | signals | classifier)
+                    router.ts     policy rules in fixed order, floors after the engine
+                    estimator.ts  stay vs switch over 3 calls          (priced before any switch)
+                  ◄── {physical model, thinking level}
+message_end ─────► decision record + the usage the provider reported  → route-decisions.jsonl
+agent_end ───────► receipt                                            → route-receipt.json
+route_subtask ───► fresh `pi -p --no-session` with a written spec     ← second routing level
+```
+
+## Engines and their shared interface
+
+`RoutingEngine.advise(features, io) → Promise<{engine, tier, effort, confidence, reason, detail, usage}>`
+(`plugin/src/engine.ts`). The engine is selected with `ROUTE_ENGINE`, and its settings come from
+`plugin/engines/<name>.json`. Swapping engines never changes the policy file. All three engines
+receive the same `SessionFeatures`.
+
+- **signals** (no LLM). A hand-set logistic score over five session features: failed commands
+  among the last 3, the latest test run failed, edits to the most-edited file, calls since the last
+  successful edit, and prompt size. It abstains on call 0 (confidence 0), so the policy default
+  applies there.
+- **rules** (no LLM). Keywords in the task text.
+- **classifier** (LLM). A hosted decision model, called through Pi's
+  `ctx.modelRegistry.classify()` with a typed two-choice question over the task and the session
+  features. The default model is Cloudflare's Clef. Jev, the model we planned to use, gets HTTP 402
+  on a free Cloudflare account (runs/observations/20261211T155644Z-decision-model-probe). The engine
+  re-asks the model every 5 calls, or sooner when the active signals change. A failure or timeout
+  (8 s) gives confidence 0, so the policy default applies. Its own token usage is recorded and
+  priced as router overhead.
+
+An engine's answer is advice. `router.ts` applies the policy rules in the order listed in POLICY.md,
+and floors come after the engine. The task text is read only for paths and keywords; nothing in it
+can lower a floor.
+
+## Two levels of routing, and what each gets
+
+| Level | Where | Context the work receives | What it costs |
+|---|---|---|---|
+| Per LLM call | `route()` of `copperline/auto` | Pi's full context, untouched. The plugin never edits the request (`before_provider_request` is read-only) | A switch makes the next call pay the whole prefix uncached on the new model (cold cache), and the old model's thinking is dropped |
+| Sub-task | `route_subtask` tool | Only a written spec (goal, files, constraints, done-when), in a fresh `pi -p --no-session` in the same working directory | A cold start, but only for the spec, which is a few hundred tokens instead of the whole history. Usage goes back on the tool result, so Pi and Harbor count it |
+
+## Switch-cost model (`plugin/src/estimator.ts`)
+
+The router prices H = 3 calls both ways before any switch:
+
+- **stay**: the first call reads the prefix from cache if the cache is warm, else pays it uncached
+  (times the cache-write multiple). The prefix is all input tokens of the last successful response
+  plus its output. "Warm" requires three things: the time since the last call is at most the model's
+  cache lifetime, the prefix is at least the model's minimum cacheable size, and the provider has
+  not shown "never caches" (2 or more cacheable calls with 0 cached tokens; see
+  `records.ts:cacheEvidence`). Later calls read from cache if the model caches.
+- **switch**: the first call pays the whole prefix uncached on the target (cold), times the
+  target's cache-write multiple. Later calls read from cache if the target caches.
+- Each call adds the new input since the last response (characters / 4) and the last output size,
+  at each model's prices.
+
+The step-down rule switches only if `switch < stay` by at least $0.0005. Forced switches (floor,
+two-signal step-up, failover, context guard) are still priced and logged. Each decision record also
+holds the cached and uncached tokens the provider then reported, which checks the estimate.
+
+## What each switch loses (named in every record's `switch_loses`)
+
+1. **The prompt cache** on the old model. The record gives the tokens it read from cache on the last
+   call.
+2. **A cold start** on the new model: the whole prefix is paid uncached once.
+3. **Thinking blocks.** Pi 1.8.0 sends another model's thinking as plain text, or drops it.
+4. **Provider format.** Gemini's generateContent and NIM's OpenAI-style chat completions serialise
+   tools and reasoning differently. Pi also drops a foreign tool call's thought signature
+   (`pi-ai/dist/api/google-shared.js`), and Gemini 3.8 Flash then **rejects the turn with HTTP 400**
+   (runs/observations/20261211T154831Z-midturn-switch-probe). The router therefore refuses any
+   switch to Gemini once another model has made tool calls in the turn (`no_switch:thought_signature`).
+   A step-down to Nemotron is one-way within a task, and a refused step-up goes to a Gemini sub-task.
+
+## Compaction
+
+Pi's compaction replaces the history with a summary, so every provider's cached prefix is gone.
+On `session_compact` the plugin clears its cache ledger for all models and writes a `compact` record
+(`cache_reset: true`, cached tokens lost per model). The next estimate sees a cold cache everywhere.
+The summary call itself is a `direct` request: the router does not route it, so it stays on the
+session's current model.
+
+## Does a model change take effect at the next LLM call?
+
+Yes. We tested it two ways in Pi 1.8.0:
+
+- `pi.setModel()` from `turn_end` in the middle of a run: the very next call was served by the new
+  model (runs/observations/20261211T161130Z-midrun-setmodel).
+- A virtual model's `route()` choosing a different model at call 2: call 2 was served by it
+  (switch probe above).
+
+The plugin uses `route()`, so each call's model is decided just before that call. Requirement 9 asks
+to show in a trace that the plugin was loaded in a Harbor run: each Best run's
+`agent/route-decisions.jsonl` starts with a `plugin_loaded` record (`harbor: true`).
+
+## Platform
+
+Pi 1.8.0 (`@earendil-works/pi-coding-agent`). Harbor 0.28.0, with agent adapter
+`harbor_agent/copperline_pi.py` (Harbor's own `Pi` agent class, an install from a local bundle of
+the same Pi, plus `--extension` for Best). Podman 5.8 on the host (`harbor run -e podman`).
