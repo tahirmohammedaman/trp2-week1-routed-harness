@@ -1,0 +1,50 @@
+Skipping image OS validation for hb__55fa1bb14bebe3a91cdcd46eae4152bd: docker inspect returned 125
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment nesquena__hermes-webui-330_interface. Command: podman compose --in-pod=false --project-name nesquena__hermes-webui-330_inter__arfkjet__env -f /tmp/tmpokzcs6kt/nesquena__hermes-webui-330_inter__ArfKjEt__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmphba1prmo/docker-compose-environment.json -f /tmp/tmpqjn0yqek/docker-compose-mounts.json cp /var/home/cyberhelmet/.cache/harbor/tasks/packages/swe-rebench/nesquena__hermes-webui-330_interface/32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444/solution/. main:/solution. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name nesquena__hermes-webui-330_inter__arfkjet__env -f /tmp/tmpokzcs6kt/nesquena__hermes-webui-330_inter__ArfKjEt__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmphba1prmo/docker-compose-environment.json -f /tmp/tmpqjn0yqek/docker-compose-mounts.json cp /var/home/cyberhelmet/.cache/harbor/tasks/packages/swe-rebench/nesquena__hermes-webui-330_interface/32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444/solution/. main:/solution: exit status 2
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment nesquena__hermes-webui-330_interface. Command: podman compose --in-pod=false --project-name nesquena__hermes-webui-330_inter__arfkjet__env -f /tmp/tmpokzcs6kt/nesquena__hermes-webui-330_inter__ArfKjEt__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmphba1prmo/docker-compose-environment.json -f /tmp/tmpqjn0yqek/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/harbor-jobs/oracle-hermes-20261211T195544Z/nesquena__hermes-webui-330_inter__ArfKjEt/agent/. main:/logs/agent. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name nesquena__hermes-webui-330_inter__arfkjet__env -f /tmp/tmpokzcs6kt/nesquena__hermes-webui-330_inter__ArfKjEt__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmphba1prmo/docker-compose-environment.json -f /tmp/tmpqjn0yqek/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/harbor-jobs/oracle-hermes-20261211T195544Z/nesquena__hermes-webui-330_inter__ArfKjEt/agent/. main:/logs/agent: exit status 2
+. Stderr: None. 
+Collecting main service artifacts
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment nesquena__hermes-webui-330_interface. Command: podman compose --in-pod=false --project-name nesquena__hermes-webui-330_inter__arfkjet__env -f /tmp/tmpokzcs6kt/nesquena__hermes-webui-330_inter__ArfKjEt__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmphba1prmo/docker-compose-environment.json -f /tmp/tmpqjn0yqek/docker-compose-mounts.json cp /var/home/cyberhelmet/.cache/harbor/tasks/packages/swe-rebench/nesquena__hermes-webui-330_interface/32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444/tests/. main:/tests. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name nesquena__hermes-webui-330_inter__arfkjet__env -f /tmp/tmpokzcs6kt/nesquena__hermes-webui-330_inter__ArfKjEt__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmphba1prmo/docker-compose-environment.json -f /tmp/tmpqjn0yqek/docker-compose-mounts.json cp /var/home/cyberhelmet/.cache/harbor/tasks/packages/swe-rebench/nesquena__hermes-webui-330_interface/32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444/tests/. main:/tests: exit status 2
+. Stderr: None. 

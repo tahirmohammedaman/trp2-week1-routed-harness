@@ -65,8 +65,10 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     scores 0: its tests call the live YouTube Music API and fail with `KeyError: 'auth'`
     (oracle job `oracle-heldout-20261211T153429Z`). All three configurations are expected to fail
     it for that reason.
-14. **The hermes-webui oracle timed out before the uv mirror existed** (`EnvironmentStartTimeoutError`
-    at 1800 s). It was not rerun before the held-out runs.
+14. **The first hermes-webui oracle run timed out in the image build** (`EnvironmentStartTimeoutError`
+    at 1800 s, uv download from GitHub). Rerun with the uv mirror, the oracle scored 1
+    (`runs/oracle/nesquena__hermes-webui-330_interface/oracle-hermes-20261211T195544Z`). So four of
+    the five held-out tasks can be passed here, and ytmusicapi cannot (gap 13).
 15. **Compaction has unit tests only.** On `session_compact`, the plugin clears its cache ledger and
     writes a `compact` record. We have not seen a compaction in a Harbor run.
 16. **Jev was not used.** Cloudflare returned HTTP 402 ("Insufficient unified billing credits") for
