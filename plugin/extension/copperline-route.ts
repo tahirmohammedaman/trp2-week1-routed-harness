@@ -425,7 +425,9 @@ function subtaskTool(getPolicy: () => Policy, getDir: () => string, write: (r: R
       let lastError: string | null = null;
       const transcript: string[] = [];
       const code: number = await new Promise((resolveP) => {
-        const child = spawn("pi", ["--mode", "json", "-p", "--no-session", "--provider", provider, "--model", id, "--thinking", policy.effort[tier]], {
+        // PI_SUBTASK_EXTENSIONS: harness extensions the parent was given (e.g. the Gemini pacer in Harbor runs).
+        const extra = (process.env.PI_SUBTASK_EXTENSIONS ?? "").split(":").filter(Boolean).flatMap((e) => ["--extension", e]);
+        const child = spawn("pi", ["--mode", "json", "-p", "--no-session", "--provider", provider, "--model", id, "--thinking", policy.effort[tier], ...extra], {
           cwd: ctx?.cwd ?? process.cwd(),
           env: { ...process.env, ROUTE: "off" },
           stdio: ["pipe", "pipe", "pipe"],

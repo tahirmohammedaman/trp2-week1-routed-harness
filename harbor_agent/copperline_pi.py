@@ -37,6 +37,9 @@ BUNDLE = Path(os.environ.get("PI_BUNDLE", Path.home() / "trp/pi-bundle/pi-1.8.0-
 
 # Keys the router may need: both pool providers and the classifier's account. Names only; values come
 # from os.environ at run time (scripts/run_config.sh exports them from the git-ignored .env).
+PACER = Path(__file__).resolve().parent / "pacer" / "gemini-pacer.ts"
+REMOTE_PACER_DIR = "/installed-agent/pacer"
+REMOTE_PACER = f"{REMOTE_PACER_DIR}/gemini-pacer.ts"
 ROUTER_KEYS = ("GEMINI_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_KEY", "CLOUDFLARE_ACCOUNT_ID")
 # Non-secret plugin settings passed through when set.
 ROUTE_SETTINGS = ("ROUTE", "ROUTE_ENGINE")
@@ -66,6 +69,14 @@ class BundledPi(Pi):
                 '. "$HOME/.nvm/nvm.sh" && pi --version'
             ),
         )
+        # The Gemini free-tier pacer (harbor_agent/pacer/gemini-pacer.ts), same in A, B and Best.
+        await environment.exec(command=f"mkdir -p {REMOTE_PACER_DIR}", user="root")
+        await environment.upload_file(PACER, f"{REMOTE_PACER_DIR}/gemini-pacer.ts")
+        await environment.exec(command=f"chmod -R a+rX {REMOTE_PACER_DIR}", user="root")
+
+    def build_cli_flags(self) -> str:
+        flags = super().build_cli_flags()
+        return f"{flags} --extension {shlex.quote(REMOTE_PACER)}".strip()
 
 
     # Harbor 0.28.0 knows no env var for Pi's `nvidia` provider (observed: "No API key found for
@@ -78,7 +89,11 @@ class BundledPi(Pi):
 
     def _run_env(self) -> dict[str, str]:
         provider = (self.model_name or "").split("/", 1)[0]
-        return {k: os.environ[k] for k in self.PROVIDER_KEYS.get(provider, ()) if os.environ.get(k)}
+        env = {k: os.environ[k] for k in self.PROVIDER_KEYS.get(provider, ()) if os.environ.get(k)}
+        if os.environ.get("PACER_GEMINI_MIN_INTERVAL_MS"):
+            env["PACER_GEMINI_MIN_INTERVAL_MS"] = os.environ["PACER_GEMINI_MIN_INTERVAL_MS"]
+        env["PI_SUBTASK_EXTENSIONS"] = REMOTE_PACER  # sub-agents are paced by the same slot file
+        return env
 
     async def exec_as_agent(self, environment, command: str, env: dict[str, str] | None = None,
                             cwd: str | None = None, timeout_sec: int | None = None) -> Any:
