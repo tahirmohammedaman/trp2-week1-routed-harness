@@ -8,9 +8,14 @@ Inputs:  HELDOUT.md (the ids), runs/<A|B|Best>/<id>/<job>/ (collected by scripts
 Per call: every assistant message in Pi's session files (agent/pi/sessions/*.jsonl), with the
          usage the provider reported; sub-task usage from toolResult messages (Harbor counts it too).
 
-Which attempt counts: the earliest attempt, unless it crashed for an infrastructure reason before
-the agent made any LLM call (exception and zero assistant messages); then the next one. All
-attempts stay in runs/ and are listed.
+Which attempt counts: the earliest attempt that did not end for an infrastructure reason; if every
+attempt did, the last one. An attempt ended for an infrastructure reason when either
+  (a) Harbor raised an exception before the agent made any LLM call, or
+  (b) the agent's last LLM call failed with a network error (DNS or connection: EAI_AGAIN,
+      ENOTFOUND, getaddrinfo, "fetch failed", "Connection error") or with the Gemini free tier's
+      quota 429 ("exceeded your current quota"), which Pi 1.8.0 does not retry.
+These do not depend on the model's or the plugin's choices. The reason is printed for every
+attempt, and all attempts stay in runs/.
 
 Figures, per configuration, over the held-out ids:
   passed        tasks with reward 1 out of the held-out total
@@ -131,9 +136,23 @@ def analyse(attempt: Path, models: dict) -> dict:
         "mix": mix,
         "unpriced": sorted(unpriced),
         "exception": (exc or {}).get("exception_type") if exc else None,
-        "infra_crash": bool(exc) and len(calls) == 0,
+        "infra_crash": infra_reason(exc, calls) is not None,
+        "infra_reason": infra_reason(exc, calls),
         "harbor_tokens": {k: (result.get("agent_result") or {}).get(k) for k in ("n_input_tokens", "n_cache_tokens", "n_output_tokens")},
     }
+
+
+INFRA_ERRORS = re.compile(r"EAI_AGAIN|ENOTFOUND|getaddrinfo|fetch failed|Connection error|exceeded your current quota")
+
+
+def infra_reason(exc: dict | None, calls: list[dict]) -> str | None:
+    if exc and not calls:
+        return f"harbor exception before any LLM call ({exc.get('exception_type')})"
+    if calls and calls[-1].get("stopReason") == "error":
+        m = INFRA_ERRORS.search(str(calls[-1].get("errorMessage") or ""))
+        if m:
+            return f"last LLM call failed: {m.group(0)}"
+    return None
 
 
 def pick(attempts: list[dict]) -> dict | None:
@@ -223,10 +242,10 @@ def build() -> str:
     out.extend(worse or ["- nowhere on these runs"])
     out.append("")
     out.append("All attempts (every attempt is kept in runs/; `counts` marks the one in the tables):\n")
-    out.append("| Config | Task | Attempt | Reward | LLM calls | Exception | Counts |")
-    out.append("|---|---|---|---|---|---|---|")
+    out.append("| Config | Task | Attempt | Reward | LLM calls | Exception | Infrastructure end | Counts |")
+    out.append("|---|---|---|---|---|---|---|---|")
     for cfg, tid, a in attempts_list:
-        out.append(f"| {cfg} | {tid} | {a['attempt']} | {a['reward']} | {a['calls']} | {a['exception'] or ''} | {'yes' if per_task[(cfg, tid)] is a else ''} |")
+        out.append(f"| {cfg} | {tid} | {a['attempt']} | {a['reward']} | {a['calls']} | {a['exception'] or ''} | {a['infra_reason'] or ''} | {'yes' if per_task[(cfg, tid)] is a else ''} |")
     unpriced = sorted({m for _, _, a in attempts_list for m in a["unpriced"]})
     if unpriced:
         out.append(f"\nUnpriced models (cost counted as 0): {', '.join(unpriced)}")
