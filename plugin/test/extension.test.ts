@@ -81,6 +81,9 @@ test("plugin_loaded record, per-call decisions joined with usage, compaction res
   assert.equal(sw.served_model, N);
   assert.equal(typeof sw.usage.cache_read, "number");
   assert.ok(sw.engine_input && sw.engine_output && sw.reference_cost_usd);
+  const stays = ds.filter((d) => d.action === "stay");
+  assert.ok(stays.length > 0 && stays.every((d) => d.estimate_other_tier && typeof d.estimate_other_tier.stay_usd === "number" && typeof d.estimate_other_tier.switch_usd === "number"), "every stay records stay and switch estimates");
+  assert.equal(sw.estimate_other_tier.to, N);
 
   // after the step-down, two struggle signals: step-up in the main loop (rc.5 pool switches both ways)
   for (let k = 0; k < 3; k++) {

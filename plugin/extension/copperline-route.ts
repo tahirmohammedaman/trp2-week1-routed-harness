@@ -227,6 +227,16 @@ export default function (pi: any) {
         action: current == null ? "first" : current === served ? "stay" : "switch",
         estimate: d.estimate,
         estimate_target: d.estimate_target,
+        // Every decision also carries stay-vs-switch over the horizon against the other tier, whether
+        // or not the router considered a switch, so each record shows what the alternative would cost.
+        // For a stay, "stay" is the model kept; for a switch, "stay" is the model left.
+        estimate_other_tier: (() => {
+          if (!current) return null;
+          const other = tierOf(policy, current) === "strong" ? policy.tiers.cheap : policy.tiers.strong;
+          const target = current === served ? other : served;
+          const e = estimateFor(current, target, request.messages, t0);
+          return e ? { from: current, to: target, ...e } : null;
+        })(),
         switch_loses: losses,
         router_state_before: { ...state },
         decide_ms: Date.now() - t0,
@@ -369,7 +379,8 @@ export default function (pi: any) {
 export function explain(r: any): string {
   const verb = r.action === "switch" ? `switched from ${r.from_model} to ${r.served_model}` : r.action === "first" ? `started on ${r.served_model}` : `stayed on ${r.served_model}`;
   const why = (r.steps ?? []).at(-1) ?? r.rule_fired;
-  const est = r.estimate ? ` Estimate over ${r.estimate.horizon} calls: stay $${r.estimate.stay_usd}, switch $${r.estimate.switch_usd}.` : "";
+  const o = r.estimate ?? r.estimate_other_tier;
+  const est = o ? ` Estimate over ${o.horizon} calls: staying on ${o.from ?? r.from_model} $${o.stay_usd}, switching to ${o.to ?? r.estimate_target ?? "the other tier"} $${o.switch_usd}.` : "";
   const lost = r.switch_loses?.length ? ` Lost: ${r.switch_loses.join("; ")}.` : "";
   const u = r.usage ? ` Provider reported ${r.usage.cache_read} cached + ${r.usage.input_uncached} uncached input, ${r.usage.output} output.` : "";
   return `Call ${r.call_index}: ${verb} because ${why}.${est}${lost}${u}`;
