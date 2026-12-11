@@ -66,8 +66,10 @@ test("plugin_loaded record, per-call decisions joined with usage, compaction res
   for (let i = 1; i <= 6; i++) {
     last = await route({ reason: "continuation", messages, previous: { model: last.model }, thinkingLevel: "medium" });
     const a = assistant(`${last.model.provider}/${last.model.id}`, { input: 500, cacheRead: 3000 + 500 * i, cacheWrite: 0, output: 300 });
+    const tool = i === 1 ? "edit" : "read"; // the strong model makes the first change at call 1
+    a.content[0].name = tool;
     await emit("message_end", { message: a });
-    messages.push(a, { role: "toolResult", toolCallId: a.content[0].id, toolName: "read", isError: false, content: [{ type: "text", text: "..." }] });
+    messages.push(a, { role: "toolResult", toolCallId: a.content[0].id, toolName: tool, isError: false, content: [{ type: "text", text: "..." }] });
   }
   const ds = records().filter((r) => r.kind === "decision");
   assert.equal(ds.length, 7);

@@ -1,7 +1,8 @@
 {
-  "policy_version": "1.0.0-rc.3",
+  "policy_version": "1.0.0-rc.4",
   "updated": "2026-12-11",
   "changelog": [
+    "1.0.0-rc.4 (2026-12-11): step down only after the first successful edit (step_down.after_first_edit); a step-down is one-way, and in the tuning smoke the cheap model took over during exploration. route_subtask gets a prompt guideline (static, in Pi's system prompt) saying when to use it.",
     "1.0.0-rc.3 (2026-12-11): failover only after 3 consecutive transient failures on the same model (Pi's retry budget), because the tuning smoke on AbsaOSS__generate-release-notes-207 failed over from Gemini on its first 503 and could never return (thought signatures).",
     "1.0.0-rc.2 (2026-12-11): start on the strong tier (default_tier strong; the signals engine abstains on the first call); a switch to a provider that requires its own thought signatures (Gemini) is refused once another model has made tool calls in the current turn, because Gemini 3.8 Flash answers HTTP 400 (observed 2026-12-11, runs/observations/20261211T154831Z-midturn-switch-probe); a step-up refused for that reason sends route_subtask to the strong tier instead; NIM cache price set from evidence (NIM reported cached tokens).",
     "1.0.0-rc.1 (2026-12-11): rewrite for per-call routing through the copperline/auto virtual model. Two tiers (strong, cheap) on two providers; floors on payments/ and auth/; step-up on 2 session signals; step-down only when the estimate pays; no-switch spacing; cost ceiling; latency target; failover on rate limits and overloads; context guard; sub-tasks on the cheap tier. Tuning-lane models from 0.2.0 dropped: Groq gpt-oss (8K tokens per minute cannot carry a SWE-rebench prompt) and Gemini 3.1 Flash-Lite (same provider as Flash).",
@@ -44,7 +45,8 @@
   "step_down": {
     "calm_calls": 4,
     "only_if_estimate_pays": true,
-    "why": "After 4 calls with no step-up signal, go to the cheap model, but only if the estimate says switching costs less than staying over the horizon. A step-down is one-way within a task: the strong model (Gemini) cannot take back a turn with the cheap model's tool calls in it."
+    "why": "Go to the cheap model only after the strong model has made its first successful edit (it plans and starts the change) and then 4 calls in a row with no sign of struggle, and only if the estimate says switching costs less than staying over the horizon. A step-down is one-way within a task: Gemini cannot take back a turn with the cheap model's tool calls in it.",
+    "after_first_edit": true
   },
   "no_switch": {
     "min_calls_between_switches": 3,

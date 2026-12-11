@@ -35,6 +35,8 @@ export interface SessionFeatures {
    * 2026-12-11, runs/observations/20261211T154831Z-midturn-switch-probe), so the router needs this.
    */
   turnToolCallModels: string[];
+  /** Successful edit/write tool results so far. */
+  successfulEdits: number;
 }
 
 export interface SignalThresholds {
@@ -79,6 +81,7 @@ export function extractFeatures(messages: readonly any[], t: SignalThresholds): 
   let contextTokens = 0;
   let lastToolOk = true;
   let turnToolCallModels = new Set<string>();
+  let successfulEdits = 0;
 
   for (const m of messages) {
     if (m?.role === "user") turnToolCallModels = new Set();
@@ -107,7 +110,10 @@ export function extractFeatures(messages: readonly any[], t: SignalThresholds): 
           paths.add(p);
           editsPerFile.set(p, (editsPerFile.get(p) ?? 0) + 1);
         }
-        if (ok) callsSinceProgress = 0;
+        if (ok) {
+          callsSinceProgress = 0;
+          successfulEdits += 1;
+        }
       } else if (SHELL_TOOLS.has(name)) {
         const cmd = String(call?.args?.command ?? "");
         const out = textOf(m.content);
@@ -135,6 +141,7 @@ export function extractFeatures(messages: readonly any[], t: SignalThresholds): 
     activeSignals,
     lastToolOk,
     turnToolCallModels: [...turnToolCallModels],
+    successfulEdits,
   };
 }
 

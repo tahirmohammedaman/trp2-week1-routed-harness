@@ -30,7 +30,7 @@ export interface Policy {
   min_engine_confidence: number;
   floors: Floor[];
   step_up: { min_signals: number; thresholds: { failed_commands: number; same_file_edits: number; calls_without_progress: number } };
-  step_down: { calm_calls: number; only_if_estimate_pays: boolean };
+  step_down: { calm_calls: number; only_if_estimate_pays: boolean; after_first_edit: boolean };
   no_switch: { min_calls_between_switches: number; horizon_calls: number; min_savings_usd: number };
   cost_ceiling_usd_per_task: number;
   latency_target_ms_per_call: number;
@@ -69,6 +69,7 @@ export function validatePolicy(p: any): Policy {
   if (!isNum(p?.step_up?.min_signals)) errs.push("step_up.min_signals missing");
   if (!isNum(p?.step_down?.calm_calls)) errs.push("step_down.calm_calls missing");
   if (typeof p?.step_down?.only_if_estimate_pays !== "boolean") errs.push("step_down.only_if_estimate_pays missing");
+  if (typeof p?.step_down?.after_first_edit !== "boolean") errs.push("step_down.after_first_edit missing");
   for (const k of ["min_calls_between_switches", "horizon_calls", "min_savings_usd"]) {
     if (!isNum(p?.no_switch?.[k])) errs.push(`no_switch.${k} missing`);
   }

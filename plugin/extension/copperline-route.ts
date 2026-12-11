@@ -397,8 +397,11 @@ function subtaskTool(getPolicy: () => Policy, getDir: () => string, write: (r: R
     name: "route_subtask",
     label: "Routed sub-task",
     description:
-      "Hand a self-contained piece of work (e.g. write a focused test, search the repository for every use of a symbol, summarise a large file) to a fresh agent on a cheaper model. It does not see this conversation: give it a complete written spec. It shares the working directory, so its edits are real.",
-    promptSnippet: "route_subtask: delegate a self-contained piece of work, with a written spec, to a fresh cheaper agent",
+      "Hand a self-contained piece of work (e.g. diagnose and fix a failing test, write a focused test, find every use of a symbol) to a fresh agent. The routing policy picks its model: the cheap model normally, the strong model when this session is struggling. It does not see this conversation: give it a complete written spec. It shares the working directory, so its edits are real.",
+    promptSnippet: "route_subtask: delegate a self-contained piece of work, with a written spec, to a fresh agent",
+    promptGuidelines: [
+      "If a fix has failed twice, or the same test keeps failing, write a precise spec of the problem (goal, files, what you tried, the failing command) and hand it to route_subtask: it may run on a stronger model, and its edits land in the same working directory.",
+    ],
     parameters: {
       type: "object",
       properties: {

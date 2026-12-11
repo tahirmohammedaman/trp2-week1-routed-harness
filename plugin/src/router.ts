@@ -137,7 +137,9 @@ export function decide(i: DecideInput): Decision {
       const slow = i.strongLatencyMedianMs != null && i.strongLatencyMedianMs > p.latency_target_ms_per_call;
       const calm = state.calmCalls >= p.step_down.calm_calls;
       const engineInsists = confOk && advice.tier === "strong";
-      if (signals.length > 0) {
+      if (p.step_down.after_first_edit && f.successfulEdits === 0) {
+        steps.push("stay strong: no successful edit yet (the strong model plans and makes the first change)");
+      } else if (signals.length > 0) {
         steps.push(`stay strong: signal(s) active (${signals.join(", ")})`);
       } else if (engineInsists) {
         steps.push(`stay strong: ${advice.engine} asks for strong (confidence ${advice.confidence})`);

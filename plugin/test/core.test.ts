@@ -27,7 +27,7 @@ const result = (m: any, i: number, ok: boolean, text = "") => ({ role: "toolResu
 
 const features = (over: Partial<SessionFeatures> = {}): SessionFeatures => ({
   taskText: "fix the bug", paths: [], callIndex: 3, failedCommandsRecent: 0, failingTests: false, maxEditsOneFile: 0,
-  callsSinceProgress: 0, contextTokens: 5000, activeSignals: [], lastToolOk: true, turnToolCallModels: [], ...over,
+  callsSinceProgress: 0, contextTokens: 5000, activeSignals: [], lastToolOk: true, turnToolCallModels: [], successfulEdits: 1, ...over,
 });
 const advice = (tier: "cheap" | "strong", confidence = 0.8): EngineAdvice => ({ engine: "test", tier, effort: "medium", confidence, reason: "test" });
 const input = (over: Partial<DecideInput>): DecideInput => ({
@@ -176,6 +176,8 @@ test("router: step down only after calm calls, spacing, and an estimate that pay
   const base = { ...initialState(), tier: "strong" as const, lastSwitchCall: null };
   const notCalm = decide(input({ state: { ...base, calmCalls: 1 }, currentModel: G }));
   assert.equal(notCalm.model, G);
+  const noEdit = decide(input({ state: { ...base, calmCalls: 9 }, currentModel: G, features: features({ successfulEdits: 0 }) }));
+  assert.equal(noEdit.model, G, "the strong model makes the first change before any step-down");
   const paysNot = decide(input({ state: { ...base, calmCalls: 9 }, currentModel: G, estimateFor: () => ({ stay_usd: 0.001, switch_usd: 0.002, cheaper: "stay", horizon: 3 } as any) }));
   assert.equal(paysNot.rule, "no_switch:estimate");
   assert.equal(paysNot.model, G);
