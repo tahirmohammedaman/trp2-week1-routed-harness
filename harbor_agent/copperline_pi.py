@@ -37,9 +37,9 @@ BUNDLE = Path(os.environ.get("PI_BUNDLE", Path.home() / "trp/pi-bundle/pi-1.8.0-
 
 # Keys the router may need: both pool providers and the classifier's account. Names only; values come
 # from os.environ at run time (scripts/run_config.sh exports them from the git-ignored .env).
-PACER = Path(__file__).resolve().parent / "pacer" / "gemini-pacer.ts"
+PACER = Path(__file__).resolve().parent / "pacer" / "request-pacer.ts"
 REMOTE_PACER_DIR = "/installed-agent/pacer"
-REMOTE_PACER = f"{REMOTE_PACER_DIR}/gemini-pacer.ts"
+REMOTE_PACER = f"{REMOTE_PACER_DIR}/request-pacer.ts"
 ROUTER_KEYS = ("GEMINI_API_KEY", "NVIDIA_API_KEY", "CLOUDFLARE_API_KEY", "CLOUDFLARE_ACCOUNT_ID")
 # Non-secret plugin settings passed through when set.
 ROUTE_SETTINGS = ("ROUTE", "ROUTE_ENGINE")
@@ -69,9 +69,9 @@ class BundledPi(Pi):
                 '. "$HOME/.nvm/nvm.sh" && pi --version'
             ),
         )
-        # The Gemini free-tier pacer (harbor_agent/pacer/gemini-pacer.ts), same in A, B and Best.
+        # The free-tier request pacer (harbor_agent/pacer/request-pacer.ts), same in A, B and Best.
         await environment.exec(command=f"mkdir -p {REMOTE_PACER_DIR}", user="root")
-        await environment.upload_file(PACER, f"{REMOTE_PACER_DIR}/gemini-pacer.ts")
+        await environment.upload_file(PACER, f"{REMOTE_PACER_DIR}/request-pacer.ts")
         await environment.exec(command=f"chmod -R a+rX {REMOTE_PACER_DIR}", user="root")
 
     def build_cli_flags(self) -> str:
@@ -90,10 +90,11 @@ class BundledPi(Pi):
     def _run_env(self) -> dict[str, str]:
         provider = (self.model_name or "").split("/", 1)[0]
         env = {k: os.environ[k] for k in self.PROVIDER_KEYS.get(provider, ()) if os.environ.get(k)}
-        if os.environ.get("PACER_GEMINI_MIN_INTERVAL_MS"):
-            env["PACER_GEMINI_MIN_INTERVAL_MS"] = os.environ["PACER_GEMINI_MIN_INTERVAL_MS"]
-        env["PACER_DIR"] = os.environ.get("PACER_DIR", "/pacer-shared")  # host dir shared by concurrent trials
-        env["PI_SUBTASK_EXTENSIONS"] = REMOTE_PACER  # sub-agents are paced by the same slot file
+        env["PACER_URL"] = os.environ.get("PACER_URL", "http://host.containers.internal:8766")  # scripts/pacer_server.py
+        for k in ("PACER_GEMINI_MIN_INTERVAL_MS", "PACER_OPENAI_MIN_INTERVAL_MS"):
+            if os.environ.get(k):
+                env[k] = os.environ[k]
+        env["PI_SUBTASK_EXTENSIONS"] = REMOTE_PACER  # sub-agents share the same pacer
         return env
 
     async def exec_as_agent(self, environment, command: str, env: dict[str, str] | None = None,

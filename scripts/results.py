@@ -13,7 +13,9 @@ attempt did, the last one. An attempt ended for an infrastructure reason when ei
   (a) Harbor raised an exception before the agent made any LLM call, or
   (b) the agent's last LLM call failed with a network error (DNS or connection: EAI_AGAIN,
       ENOTFOUND, getaddrinfo, "fetch failed", "Connection error") or with the Gemini free tier's
-      quota 429 ("exceeded your current quota"), which Pi 1.8.0 does not retry.
+      quota 429 ("exceeded your current quota"), which Pi 1.8.0 does not retry, or
+  (c) the trial was cancelled (Harbor CancelledError): every cancellation in our runs was ours,
+      stopping a job to fix the harness (each is listed in KNOWN_GAPS.md).
 These do not depend on the model's or the plugin's choices. The reason is printed for every
 attempt, and all attempts stay in runs/.
 
@@ -146,6 +148,8 @@ INFRA_ERRORS = re.compile(r"EAI_AGAIN|ENOTFOUND|getaddrinfo|fetch failed|Connect
 
 
 def infra_reason(exc: dict | None, calls: list[dict]) -> str | None:
+    if exc and exc.get("exception_type") == "CancelledError":
+        return "cancelled by us (harness fix)"
     if exc and not calls:
         return f"harbor exception before any LLM call ({exc.get('exception_type')})"
     if calls and calls[-1].get("stopReason") == "error":

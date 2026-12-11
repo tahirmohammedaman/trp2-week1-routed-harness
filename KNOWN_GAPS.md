@@ -77,7 +77,7 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
 18. **Gemini is paced to 5 requests per minute in every configuration.** The free tier allows 5
     per minute per project (observed quota id `GenerateRequestsPerMinutePerProjectPerModel-FreeTier`).
     Pi 1.8.0 does not retry Google's 429, because its text mentions "billing". So
-    `harbor_agent/pacer/gemini-pacer.ts` makes Gemini requests wait until they are at least 13 s
+    `harbor_agent/pacer/request-pacer.ts` makes Gemini requests wait until they are at least 13 s
     apart; it is loaded the same way in A, B and Best. The waits add to wall-clock time, so A and
     Best look slower than they would on a paid tier. RESULTS.md says whether its latency figures
     include the wait.
