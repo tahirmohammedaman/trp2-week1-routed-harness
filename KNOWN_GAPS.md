@@ -5,20 +5,19 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
 
 ## Routing behaviour
 
-1. **Once a task has stepped down, it cannot step back up to Gemini in the main loop.** Gemini 3.8
-   Flash rejects a turn that contains another model's tool calls (HTTP 400, missing thought
-   signature). This is observed in `runs/observations/20261211T154831Z-midturn-switch-probe/`. The
-   router refuses such a switch (`no_switch:thought_signature`), so a step-down is one-way within a
-   task. After a refused step-up, the only way back to the strong model is a `route_subtask`, which
-   runs on Gemini with a written spec. Whether the agent calls that tool is up to the model; nothing
-   forces it.
-2. **A floor can be left unmet.** If a sensitive path (`payments/`, `auth/`) first appears after the
-   task has stepped down to Nemotron, the floor asks for Gemini, and the thought-signature rule
-   refuses the switch. The record shows `floor_blocked: true`. That is the one case where a call runs
-   below its floor. Policy rc.4 makes it less likely: a task steps down only after the strong model
-   has made its first edit. It is still possible.
-3. **Failover off Gemini is permanent within a task.** After Pi's last retry (3 consecutive 503s or
-   429s), the router moves the call to Nemotron, and by gap 1 it cannot come back.
+1. **The pool changed on the evening before the deadline.** Gemini 3.8 Flash was the strong model
+   until policy rc.4. Its free tier allows 20 requests per day per project (observed), so Step 5
+   preview on NIM replaced it in rc.5, with Tahir's agreement. Tuning for rc.5 was short: 2 tasks
+   on one evening. The Gemini rules stay in the code and the tests (thought signatures,
+   `floor_blocked`, strong sub-tasks), but no held-out run exercised them.
+2. **With a Gemini pool, a floor can be left unmet** (rc.4 and earlier; not with the current pool).
+   If `payments/` or `auth/` first appears after a step-down, the thought-signature rule refuses the
+   switch back to Gemini. The record then shows `floor_blocked: true`. Step 5 and Lightning take back
+   each other's turns (observed), so with the current pool floors are met in the main loop.
+3. **Both models share one NIM key and one rate limit.** Failover moves a call to the other tier
+   after Pi's last retry. That helps with a model's own overload (503) but not with the key's 40
+   requests per minute. The pacer keeps all trials together under that limit, which makes them
+   slower.
 4. **The `signals` engine's weights were set by hand**, from 2 tuning tasks, not fitted. Its
    thresholds (2 failed commands, 3 edits to one file, 8 calls without progress) are guesses checked
    only against those runs.
@@ -28,14 +27,17 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
 
 ## Measurement and accounting
 
-6. **Prices are reference prices from secondary sources, and actual spend is $0.** We read Gemini
-   3.8 Flash's price on apidog and eesel, not on Google's own pricing page. Nemotron 3.5 Lightning's
-   is the highest of four third-party listings. NIM publishes no cache-read price, so ours is derived
-   (Fireworks' ratio). All are checked 2026-12-11 and listed in the policy file under `price_source`.
+6. **Prices are reference prices from secondary sources, and actual spend is $0.**
+   - Step 5 preview's is StepFun's own list price ($1.00 in / $2.70 out), as reported by three
+     secondary sources. For its cache read, sources disagree ($0.05 or $0.10), and we use $0.10.
+   - Nemotron 3.5 Lightning's is the highest of four third-party listings. NIM publishes no
+     cache-read price, so ours is derived from Fireworks' ratio.
+   - Neither model is priced by NIM, which serves both free, so the reference prices are the
+     model makers' or their resellers'. All are checked 2026-12-11 and listed in the policy file under `price_source`.
    Both providers were free tiers, so every dollar figure is reported usage × these prices. The tutor
    ruling of 11 Dec allows this (`docs/references/slack-2026-12-11.md`).
 7. **The receipt's "pinned to A" figure is an estimate, labelled ESTIMATE.** It reprices Best's own
-   token counts at Gemini's prices. A real run pinned to A would have taken a different path. The
+   token counts at A's model's prices (Step 5 preview). A real run pinned to A would have taken a different path. The
    measured comparison is config A in RESULTS.md.
 8. **The classifier engine's overhead is not in Harbor's token totals.** Its calls to Cloudflare go
    through `modelRegistry.classify()`, outside Pi's session messages. The receipt adds it as
@@ -45,13 +47,12 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
    Pi's summed usage on the tool result, so Harbor's token totals include it. Our receipt prices it
    from the policy, keeping the child's cached and uncached split.
 10. **One run per configuration per task.** There are no repeats, so no variance estimate. A
-    pass/fail difference on one task can be luck. Gemini returned 503 "high demand" during our runs,
-    and that alone can change an outcome.
-11. **Rate limits were shared.** B and Best use the same NIM key, and some Best runs overlapped B
-    runs. NIM returned 429 twice in the Best smoke run
-    (`~/trp/harbor-jobs/Best-20261211T163349Z-smoke-tune`). A and Best used different Gemini keys
-    (1 and 2). We do not know whether those keys are in different Google projects, which matters
-    because limits apply per project.
+    pass/fail difference on one task can be luck. Free endpoints were overloaded at times (Gemini 503
+    "high demand", NIM 429), and that alone can change an outcome.
+11. **A, B and Best ran at the same time on one NIM key.** The pacer spaces all NIM requests at least
+    1.6 s apart, across every trial (gap 18). So one configuration's calls can wait for another's,
+    and per-call latency and wall-clock time include those waits. That applies to all three
+    configurations alike.
 
 ## Harness and environment
 
@@ -71,21 +72,34 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
 16. **Jev was not used.** Cloudflare returned HTTP 402 ("Insufficient unified billing credits") for
     `typesafe/jev` on a free account (`runs/observations/20261211T155644Z-decision-model-probe/`).
     The LLM engine uses Cloudflare's Clef through the same `classify()` interface instead.
-17. **Not tested on Anthropic, OpenAI, Groq or OpenRouter in Harbor.** The pool is Gemini and NIM
-    only. Usage-field handling for other providers comes from their docs and is covered by unit
+17. **Not tested on Anthropic, OpenAI, Groq or OpenRouter in Harbor.** The held-out pool is NIM
+    only; Gemini was used in observations and early attempts. Usage-field handling for other providers comes from their docs and is covered by unit
     tests only.
-18. **Gemini is paced to 5 requests per minute in every configuration.** The free tier allows 5
-    per minute per project (observed quota id `GenerateRequestsPerMinutePerProjectPerModel-FreeTier`).
-    Pi 1.8.0 does not retry Google's 429, because its text mentions "billing". So
-    `harbor_agent/pacer/request-pacer.ts` makes Gemini requests wait until they are at least 13 s
-    apart; it is loaded the same way in A, B and Best. The waits add to wall-clock time, so A and
-    Best look slower than they would on a paid tier. RESULTS.md says whether its latency figures
-    include the wait.
-19. **Two first attempts were lost to infrastructure and rerun.** `scripts/results.py` states the
-    rule and lists every attempt with its reason.
-    - The first A job (`A-20261211T163943Z`, before the pacer) ended on the quota 429.
-    - The first B job (`B-20261211T164013Z`) ended on DNS failures. The host's network was down from
-      about 16:59 to 17:37 UTC, and it came back on a different Wi-Fi network (NetworkManager log).
-      B's copier trial had made 76 calls when it lost the network.
-    - The Best tuning trial in that window was lost the same way.
-    - The rerun jobs started at about 17:42 UTC, with the pacer shared across containers (gap 18).
+18. **Requests are paced in every configuration.** Free tiers limit requests per minute per key or
+    project, not per container:
+    - NIM allows 40 per minute per key.
+    - Gemini allows 5 per minute per project (observed quota id
+      `GenerateRequestsPerMinutePerProjectPerModel-FreeTier`). Pi 1.8.0 does not retry Google's 429,
+      because its text mentions "billing".
+
+    `harbor_agent/pacer/request-pacer.ts` is loaded the same way in A, B and Best. It asks
+    `scripts/pacer_server.py` on the host for a slot, so all concurrent trials share one spacing:
+    NIM requests at least 1.6 s apart, Gemini requests at least 13 s apart. The waits add to
+    wall-clock time. RESULTS.md says whether its latency figures include them.
+19. **Several attempts ended for harness or infrastructure reasons and were rerun.**
+    `scripts/results.py` states the rule and lists every attempt with its reason. All of them are
+    kept in `runs/`.
+    - `A-20261211T163943Z` used Gemini 3.8 Flash, the strong model before rc.5, and no pacer. It
+      ended on the per-minute quota 429.
+    - `B-20261211T164013Z` ended on DNS failures. The host's network was down from about 16:59 to
+      17:37 UTC and came back on a different Wi-Fi network (NetworkManager log). B's copier trial had
+      made 76 calls by then.
+    - `A-20261211T174029Z` also used Gemini. We cancelled it when Gemini's daily cap of 20 requests
+      showed up.
+    - `B-20261211T173949Z` was cancelled by us at 3.4M input tokens on copier. Its compose overlay
+      had replaced Harbor's own mounts, so we could not see logs during the run; Harbor still copied
+      them out at the end.
+    - Best tuning trials in the same windows were lost the same ways. Tuning runs are not in
+      RESULTS.md.
+    - The reported held-out runs started at about 19:40 UTC: A with Step 5, B rerun from about 19:25,
+      both with the pacer service.

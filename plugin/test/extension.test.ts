@@ -131,7 +131,7 @@ test("kill switch: /route off pins configuration A's model for every call, and /
   assert.match(notes.at(-1)!, /ON again/);
 });
 
-test("retries stay on Gemini until Pi's last retry, which fails over to the other provider", async () => {
+test("retries stay on the strong model until Pi's last retry, which fails over to the other tier", async () => {
   const { pi, emit, route } = fakePi();
   extension(pi);
   const messages: any[] = [{ role: "user", content: "task" }];
@@ -140,7 +140,7 @@ test("retries stay on Gemini until Pi's last retry, which fails over to the othe
   for (let k = 1; k <= 2; k++) {
     await emit("message_end", { message: assistant(G, { input: 0, cacheRead: 0, output: 0 }, 0, "error", err) });
     r = await route({ reason: "retry", messages, failed: { model: r.model, message: { stopReason: "error", errorMessage: err } }, thinkingLevel: "medium" });
-    assert.equal(`${r.model.provider}/${r.model.id}`, G, `retry ${k} stays on Gemini`);
+    assert.equal(`${r.model.provider}/${r.model.id}`, G, `retry ${k} stays on the strong model`);
   }
   await emit("message_end", { message: assistant(G, { input: 0, cacheRead: 0, output: 0 }, 0, "error", err) });
   const r1 = await route({ reason: "retry", messages, failed: { model: r.model, message: { stopReason: "error", errorMessage: err } }, thinkingLevel: "medium" });

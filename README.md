@@ -1,8 +1,8 @@
 # copperline-route: a routed harness for Pi
 
 `copperline-route` is a Pi extension that picks the model for every LLM call of a coding agent. It
-chooses between a strong model (Gemini 3.8 Flash) and a cheap one (Nemotron 3.5 Lightning on NVIDIA
-NIM). The choices follow a versioned policy (`POLICY.md`), and the plugin prices each switch before
+chooses between a strong model (Step 5 preview, StepFun) and a cheap one (Nemotron 3.5 Lightning,
+NVIDIA), both served by NVIDIA NIM's free tier. The choices follow a versioned policy (`POLICY.md`), and the plugin prices each switch before
 it makes it, prompt cache included. It writes a record for every decision and a receipt for every
 task, so an engineer can see what it did and turn it off.
 
@@ -26,8 +26,8 @@ Then `pi --provider copperline --model auto` runs Pi with routing on. Check with
 `pi --list-models copperline`, which should list `copperline auto`. To try it without installing:
 `pi -e plugin/extension/copperline-route.ts --provider copperline --model auto`.
 
-The plugin reads `GEMINI_API_KEY` and `NVIDIA_API_KEY`, plus `CLOUDFLARE_API_KEY` and
-`CLOUDFLARE_ACCOUNT_ID` for the `classifier` engine only.
+The plugin reads `NVIDIA_API_KEY`, plus `CLOUDFLARE_API_KEY` and `CLOUDFLARE_ACCOUNT_ID` for the
+`classifier` engine only (`GEMINI_API_KEY` only for a policy with a Gemini tier).
 
 | Setting | Values |
 |---|---|
@@ -52,7 +52,7 @@ job directories go to `$HARBOR_JOBS` (default `~/trp/harbor-jobs`).
 
 | Config | Agent | Model |
 |---|---|---|
-| A | `PinnedPi` | `google/gemini-3.8-flash`: the strongest pool model, Pi's default effort |
+| A | `PinnedPi` | `nvidia/stepfun-ai/step-5-preview`: the strongest pool model, Pi's default effort |
 | B | `PinnedPi` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`: the cheapest |
 | Best | `CopperlinePi` | `copperline/auto` with the plugin loaded, engine `signals` |
 
@@ -64,8 +64,8 @@ scripts/results.py --write                    # regenerates the table in RESULTS
 ```
 
 One-time setup on this machine:
-- **Keys.** A git-ignored `.env` at the repo root holds `GEMINI_API_KEY_n`, `NVIDIA_API_KEY_1` and
-  `CLOUDFLARE_*`. `run_config.sh` exports only the keys a run needs into Harbor's process
+- **Keys.** A git-ignored `.env` at the repo root holds `NVIDIA_API_KEY_1`, `CLOUDFLARE_*`, and
+  `GEMINI_API_KEY_n` for earlier pools. `run_config.sh` exports only the keys a run needs into Harbor's process
   environment, never onto a command line.
 - **Task images.** `scripts/prepull.sh HELDOUT.md` pulls them by their full names, because podman
   refuses short names.
@@ -74,7 +74,12 @@ One-time setup on this machine:
 - **uv mirror.** `scripts/uv_mirror.sh` serves uv 0.7.13 locally, checksum-verified against the
   GitHub release; the task images install it while they build.
 
-Why the last two: GitHub downloads run at about 12 KB/s from this machine, and builds timed out at
+- **Pacer.** `scripts/pacer_server.py` runs on port 8766 while trials run. Every trial's Pi loads
+  `harbor_agent/pacer/request-pacer.ts` (A, B and Best alike), and it keeps the free-tier request
+  rates over all concurrent trials: NIM requests at least 1.6 s apart (40 per minute per key),
+  Gemini at least 13 s apart.
+
+Why the bundle and the mirror: GitHub downloads run at about 12 KB/s from this machine, and builds timed out at
 1800 s (`runs/observations/20261211T162000Z-github-download-speed/`). The bundle and the mirror
 install the same Pi and uv versions; only the download source changes.
 

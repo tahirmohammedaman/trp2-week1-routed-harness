@@ -70,12 +70,20 @@ holds the cached and uncached tokens the provider then reported, which checks th
    call.
 2. **A cold start** on the new model: the whole prefix is paid uncached once.
 3. **Thinking blocks.** Pi 1.8.0 sends another model's thinking as plain text, or drops it.
-4. **Provider format.** Gemini's generateContent and NIM's OpenAI-style chat completions serialise
-   tools and reasoning differently. Pi also drops a foreign tool call's thought signature
-   (`pi-ai/dist/api/google-shared.js`), and Gemini 3.8 Flash then **rejects the turn with HTTP 400**
-   (runs/observations/20261211T154831Z-midturn-switch-probe). The router therefore refuses any
-   switch to Gemini once another model has made tool calls in the turn (`no_switch:thought_signature`).
-   A step-down to Nemotron is one-way within a task, and a refused step-up goes to a Gemini sub-task.
+4. **Provider format**, named only when the provider changes. Gemini's generateContent and NIM's
+   OpenAI-style chat completions serialise tools and reasoning differently. Pi also drops a foreign
+   tool call's thought signature (`pi-ai/dist/api/google-shared.js`), and Gemini 3.8 Flash then
+   **rejects the turn with HTTP 400**
+   (runs/observations/20261211T154831Z-midturn-switch-probe). So the router refuses any switch to a
+   `google` model once another model has made tool calls in the task (`no_switch:thought_signature`),
+   and a refused step-up goes to a strong-tier sub-task. The current pool, Step 5 preview and
+   Nemotron 3.5 Lightning, is all on NIM. It switches in both directions mid-turn without error
+   (runs/observations/20261211T193000Z-nim-strong-model-and-switch-probe), so this loss and this
+   rule do not apply to it.
+
+**Observed, not modelled.** Step 5's first call after a switch read 1408 cached tokens. NIM seems to
+keep a shared prefix (system prompt and tools) warm across sessions on one key. The estimator still
+prices a switch as fully cold, which overstates its cost.
 
 ## Compaction
 
