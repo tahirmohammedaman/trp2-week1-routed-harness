@@ -272,6 +272,26 @@ def main() -> None:
     _, tail = rest.split(END, 1)
     path.write_text(f"{head}{BEGIN}\n{block}{END}{tail}")
     print(f"wrote {path}")
+    write_traces()
+
+
+def write_traces() -> None:
+    """traces/<task>.jsonl from the Best attempt that counts (same rule as the tables)."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from collect import write_trace
+    models = policy()["models"]
+    for tid in heldout():
+        d = REPO / "runs" / "Best" / tid
+        if not d.exists():
+            continue
+        atts = [(p, analyse(p, models)) for p in sorted(d.iterdir())]
+        chosen = pick([a for _, a in atts])
+        if not chosen:
+            continue
+        path = next(p for p, a in atts if a is chosen)
+        write_trace(tid, path, json.loads((path / "result.json").read_text()), path.name)
+        print(f"traces/{tid}.jsonl <- {path.relative_to(REPO)}")
 
 
 if __name__ == "__main__":
