@@ -1,120 +1,141 @@
-// The extension driven by a fake Pi: replays the event order we observed in Pi 1.8.0
-// (runs/observations/20261209T152554Z-plugin-route-setmodel): a 503 attempt with zero
-// usage, then Pi's automatic retry with real usage.
+// The v1 extension driven by a fake Pi 1.8.0: the virtual model's route() is called before each
+// request, message_end after it, as in our live run (runs/observations/20261211T154831Z-midturn-switch-probe/live-copperline-auto).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const dir = mkdtempSync(join(tmpdir(), "route-test-"));
 process.env.ROUTE_RECORDS = join(dir, "records.jsonl");
-const { default: extension } = await import("../extension/copperline-route.ts");
+process.env.ROUTE_RECEIPT = join(dir, "receipt.json");
+process.env.ROUTE_ENGINE = "signals";
+delete process.env.ROUTE;
+const { default: extension, explain } = await import("../extension/copperline-route.ts");
+const policy = JSON.parse(readFileSync(new URL("../policy/route-policy.json", import.meta.url), "utf8"));
+const G = policy.tiers.strong;
+const N = policy.tiers.cheap;
 
-const M = (provider: string, id: string) => ({ provider, id });
+const M = (key: string) => {
+  const i = key.indexOf("/");
+  return { provider: key.slice(0, i), id: key.slice(i + 1), contextWindow: 128000 };
+};
 
 function fakePi() {
   const handlers: Record<string, Function[]> = {};
   const commands: Record<string, any> = {};
   const notes: string[] = [];
-  const ctx: any = {
-    cwd: dir,
-    model: M("google", "gemini-3.1-flash-lite"),
-    modelRegistry: { find: (p: string, id: string) => (p === "nokey" ? undefined : M(p, id)) },
-    ui: { notify: (m: string) => notes.push(m) },
-  };
+  let vm: any = null;
+  const ctx: any = { cwd: dir, modelRegistry: { find: (p: string, id: string) => M(`${p}/${id}`) }, ui: { notify: (m: string) => notes.push(m) } };
   const pi = {
     on: (e: string, h: Function) => ((handlers[e] ??= []).push(h)),
     registerCommand: (n: string, c: any) => (commands[n] = c),
-    setModel: async (m: any) => {
-      const prev = ctx.model;
-      ctx.model = m;
-      for (const h of handlers["model_select"] ?? []) await h({ model: m, previousModel: prev, source: "set" }, ctx);
-      return true;
-    },
+    registerTool: () => {},
+    registerVirtualModel: (v: any) => (vm = v),
   };
   const emit = async (e: string, ev: any) => {
-    let r;
-    for (const h of handlers[e] ?? []) r = await h(ev, ctx);
-    return r;
+    for (const h of handlers[e] ?? []) await h(ev, ctx);
   };
-  return { pi, ctx, emit, commands, notes };
+  return { pi, ctx, emit, commands, notes, route: (req: any) => vm.route(req, ctx), vm: () => vm };
 }
 
-const assistant = (provider: string, model: string, usage: any, stopReason = "stop", errorMessage?: string) =>
-  ({ message: { role: "assistant", provider, model, usage, stopReason, errorMessage } });
-
 const records = () => readFileSync(process.env.ROUTE_RECORDS!, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+let tc = 0;
+const assistant = (key: string, usage: any, tools = 1, stopReason = "toolUse", errorMessage?: string) => {
+  const { provider, id } = M(key);
+  return { role: "assistant", provider, model: id, usage, stopReason, errorMessage, durationMs: 1200, content: Array.from({ length: tools }, () => ({ type: "toolCall", id: `c${++tc}`, name: "read", arguments: { path: "src/a.py" } })) };
+};
 
-test("floor switch, 503 then retry: one record per attempt; only the retry feeds the next estimate", async () => {
-  const { pi, ctx, emit, commands, notes } = fakePi();
+test("plugin_loaded record, per-call decisions joined with usage, compaction resets the cache, receipt at the end", async () => {
+  const { pi, emit, route, vm, commands, notes } = fakePi();
   extension(pi);
+  assert.equal(`${vm().provider}/${vm().id}`, "copperline/auto");
+  assert.equal(records()[0].kind, "plugin_loaded");
 
-  // 1. summarize on flash-lite (tier 2): stay
-  await emit("before_agent_start", { messageType: "user", prompt: "Summarize the retry rules." });
-  await emit("before_provider_request", { payload: { systemInstruction: { parts: [{ text: "h" }] }, contents: [{ role: "user", parts: [{ text: "q" }] }] } });
-  await emit("provider_stream_event", { data: { usageMetadata: { promptTokenCount: 7696 } } });
-  await emit("message_end", assistant("google", "gemini-3.1-flash-lite", { input: 7696, cacheRead: 0, output: 7 }));
-  await emit("agent_end", {});
+  const messages: any[] = [{ role: "user", content: "Fix the bug in src/a.py" }];
+  // call 0: no previous model; the signals engine abstains -> policy default (strong)
+  const r0 = await route({ reason: "user", messages, thinkingLevel: "medium" });
+  assert.equal(`${r0.model.provider}/${r0.model.id}`, G);
+  assert.equal(r0.thinkingLevel, "medium");
+  const a0 = assistant(G, { input: 3000, cacheRead: 0, cacheWrite: 0, output: 200 });
+  await emit("message_end", { message: a0 });
+  messages.push(a0, { role: "toolResult", toolCallId: a0.content[0].id, toolName: "read", isError: false, content: [{ type: "text", text: "..." }] });
 
-  // 2. payments review: floor forces gemini-3.8-flash; first attempt 503, retry succeeds
-  await emit("before_agent_start", { messageType: "user", prompt: "Review payments/refunds.py: which endpoints need idempotency keys?" });
-  assert.equal(ctx.model.id, "gemini-3.8-flash", "setModel takes effect before the next provider call");
-  await emit("before_provider_request", { payload: {} });
-  await emit("message_end", assistant("google", "gemini-3.8-flash", { input: 0, cacheRead: 0, output: 0 }, "error", "503 high demand"));
-  // Pi 1.8.0 order observed in runs/observations/20261209T154308Z-plugin-xprovider-compact:
-  // agent_end {willRetry: true} -> auto_retry_start -> agent_start -> retry, with no new before_agent_start.
-  await emit("agent_end", { willRetry: true });
-  await emit("before_provider_request", { payload: {} });
-  await emit("provider_stream_event", { data: { usageMetadata: { promptTokenCount: 7720 } } });
-  await emit("message_end", assistant("google", "gemini-3.8-flash", { input: 7720, cacheRead: 0, output: 6 }));
-  await emit("agent_end", {});
+  // calls 1..5 calm on Gemini, then the step-down is due and pays
+  let last: any = r0;
+  for (let i = 1; i <= 6; i++) {
+    last = await route({ reason: "continuation", messages, previous: { model: last.model }, thinkingLevel: "medium" });
+    const a = assistant(`${last.model.provider}/${last.model.id}`, { input: 500, cacheRead: 3000 + 500 * i, cacheWrite: 0, output: 300 });
+    await emit("message_end", { message: a });
+    messages.push(a, { role: "toolResult", toolCallId: a.content[0].id, toolName: "read", isError: false, content: [{ type: "text", text: "..." }] });
+  }
+  const ds = records().filter((r) => r.kind === "decision");
+  assert.equal(ds.length, 7);
+  const sw = ds.find((d) => d.action === "switch");
+  assert.ok(sw, "a step-down happened");
+  assert.equal(sw.rule_fired, "step_down");
+  assert.ok(sw.estimate && sw.estimate.switch_usd < sw.estimate.stay_usd);
+  assert.ok(sw.switch_loses.length >= 2);
+  assert.equal(sw.served_model, N);
+  assert.equal(typeof sw.usage.cache_read, "number");
+  assert.ok(sw.engine_input && sw.engine_output && sw.reference_cost_usd);
 
-  // 3. a typo fix: engine says tier 1 (groq); the estimate must use the 7,720-token prefix, not the 503's zeros
-  await emit("before_agent_start", { messageType: "user", prompt: "Fix a typo in docs/README.md." });
-  await emit("agent_end", {});
+  // after the step-down, two struggle signals: step-up refused (Gemini thought signatures)
+  for (let k = 0; k < 3; k++) {
+    last = await route({ reason: "continuation", messages, previous: { model: last.model }, thinkingLevel: "medium" });
+    const a = { ...assistant(N, { input: 800, cacheRead: 0, output: 100 }), content: [{ type: "toolCall", id: `f${k}`, name: "bash", arguments: { command: "pytest -x" } }] };
+    await emit("message_end", { message: a });
+    messages.push(a, { role: "toolResult", toolCallId: `f${k}`, toolName: "bash", isError: true, content: [{ type: "text", text: "1 failed" }] });
+  }
+  last = await route({ reason: "continuation", messages, previous: { model: last.model }, thinkingLevel: "medium" });
+  await emit("message_end", { message: assistant(N, { input: 900, cacheRead: 0, output: 100 }) });
+  const blocked = records().filter((r) => r.kind === "decision").at(-1);
+  assert.equal(blocked.rule_fired, "no_switch:thought_signature");
+  assert.equal(blocked.served_model, N);
+  assert.equal(blocked.step_up_blocked, true);
 
-  const recs = records();
-  const calls = recs.filter((r) => r.kind === "call");
-  assert.equal(calls.length, 3);
-  const [c1, c2a, c2b] = calls;
-  assert.equal(c1.action, "stay");
-  assert.equal(c2a.decision_id, c2b.decision_id);
-  assert.deepEqual([c2a.call_index, c2b.call_index], [1, 2]);
-  assert.equal(c2a.used_for_estimates, false);
-  assert.equal(c2b.used_for_estimates, true);
-  assert.equal(c2b.rule_fired, "engine");           // engine already said tier 3 (review + idempotency)
-  assert.equal(c2b.floor_id, "floor:review");       // the floor matched and was met
-  assert.equal(c2b.served_matches_request, true);
-  assert.equal(c1.provider_cached_field, "absent from provider usage");
-  const sel = recs.filter((r) => r.kind === "model_select");
-  assert.deepEqual(sel.map((s) => [s.from, s.to]), [["google/gemini-3.1-flash-lite", "google/gemini-3.8-flash"]]);
+  // compaction resets the ledger
+  await emit("session_compact", { reason: "threshold", compactionEntry: { tokensBefore: 90000, tokensAfter: 8000 } });
+  const c = records().find((r) => r.kind === "compact");
+  assert.equal(c.cache_reset, true);
+  await commands.route.handler("cache", { ui: { notify: (m: string) => notes.push(m) } });
+  assert.match(notes.at(-1)!, /No successful calls since/);
 
-  // the third decision has no call record yet; read it through /route after a call
-  await emit("before_agent_start", { messageType: "user", prompt: "Fix a typo in docs/README.md." });
-  await emit("message_end", assistant(ctx.model.provider, ctx.model.id, { input: 7750, cacheRead: 0, output: 4 }));
-  const c3 = records().filter((r) => r.kind === "call").at(-1);
-  assert.ok(c3.estimate, "an estimate was made for the tier-1 move");
-  assert.equal(c3.estimate.since_last_s !== null, true);
-  // prefix 7,720 > 4,096: stay is cacheable; with 0 output tokens noise aside, the estimate is non-zero
-  assert.ok(c3.estimate.stay_usd > 0.0005, `stay priced on the real prefix, got ${c3.estimate.stay_usd}`);
+  // /route explains in plain words
+  await commands.route.handler("2", { ui: { notify: (m: string) => notes.push(m) } });
+  assert.match(notes.at(-1)!, /^Call \d+: stayed on/m);
+  assert.match(explain(sw), /switched from .* to .* because step_down/);
 
-  await commands.route.handler("", ctx);
-  await commands.route.handler("cache", ctx);
-  assert.match(notes.at(-2)!, /rule/);
-  assert.match(notes.at(-1)!, /google\/gemini-3.8-flash: \d+ calls/);
+  await emit("agent_end", { willRetry: false });
+  assert.ok(existsSync(process.env.ROUTE_RECEIPT!));
+  const receipt = JSON.parse(readFileSync(process.env.ROUTE_RECEIPT!, "utf8"));
+  assert.equal(receipt.calls, 11);
+  assert.equal(receipt.switches, 1);
+  assert.equal(receipt.estimate_pinned_to_A.label, "ESTIMATE");
 });
 
-test("setModel without a usable model is recorded as a failed switch, never silent", async () => {
-  const { pi, ctx, emit } = fakePi();
+test("kill switch: /route off pins configuration A's model for every call, and /route on resumes", async () => {
+  const { pi, route, commands, notes } = fakePi();
   extension(pi);
-  ctx.modelRegistry.find = () => undefined; // e.g. no API key for the target provider
-  await emit("before_agent_start", { messageType: "user", prompt: "Review auth/session.ts for a race." });
-  await emit("message_end", assistant("google", "gemini-3.1-flash-lite", { input: 500, cacheRead: 0, output: 4 }));
-  const r = records().filter((x) => x.kind === "call").at(-1);
-  assert.equal(r.action, "switch");
-  assert.equal(r.set_model_ok, false);
-  assert.match(r.why, /setModel failed/);
-  assert.equal(r.served_matches_request, true); // requested = current, since the switch failed
-  assert.deepEqual(r.paths, ["auth/session.ts"]);
+  await commands.route.handler("off", { ui: { notify: (m: string) => notes.push(m) } });
+  assert.match(notes.at(-1)!, /Routing is OFF/);
+  const r = await route({ reason: "user", messages: [{ role: "user", content: "rename a variable, trivial" }], thinkingLevel: "medium" });
+  assert.equal(`${r.model.provider}/${r.model.id}`, policy.pinned_model_when_off);
+  const off = records().filter((x) => x.kind === "route_toggle").at(-1);
+  assert.equal(off.route_off, true);
+  await commands.route.handler("on", { ui: { notify: (m: string) => notes.push(m) } });
+  assert.match(notes.at(-1)!, /ON again/);
+});
+
+test("retry after a 503 on Gemini fails over to the other provider", async () => {
+  const { pi, emit, route } = fakePi();
+  extension(pi);
+  const messages: any[] = [{ role: "user", content: "task" }];
+  const r0 = await route({ reason: "user", messages, thinkingLevel: "medium" });
+  await emit("message_end", { message: assistant(G, { input: 0, cacheRead: 0, output: 0 }, 0, "error", "503 This model is currently experiencing high demand") });
+  const r1 = await route({ reason: "retry", messages, failed: { model: r0.model, message: { stopReason: "error", errorMessage: "503 This model is currently experiencing high demand" } }, thinkingLevel: "medium" });
+  assert.equal(`${r1.model.provider}/${r1.model.id}`, N);
+  await emit("message_end", { message: assistant(N, { input: 1000, cacheRead: 0, output: 50 }) });
+  const d = records().filter((x) => x.kind === "decision").at(-1);
+  assert.equal(d.rule_fired, "failover");
 });

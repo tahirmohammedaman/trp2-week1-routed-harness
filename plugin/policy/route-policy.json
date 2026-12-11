@@ -1,59 +1,86 @@
 {
-  "policy_version": "0.2.0",
-  "updated": "2026-12-09",
+  "policy_version": "1.0.0-rc.2",
+  "updated": "2026-12-11",
   "changelog": [
-    "0.2.0 (2026-12-09): warm cache only with provider evidence (a model with >= 2 cacheable calls and no reported cache hit is priced cold); records per provider call incl. failed attempts, which never feed estimates; Anthropic min_cache_prefix_tokens 512 (documented); floor_id recorded when a floor matched but was already met. Driven by our Pi 1.8.0 runs in runs/observations/ (Groq reported no cached field; a 503 attempt's zero usage had been used as the next prefix).",
-    "0.1.0 (2026-12-09): first version: floors after the engine, tuning lane run, production lane documented only."
+    "1.0.0-rc.2 (2026-12-11): start on the strong tier (default_tier strong; the signals engine abstains on the first call); a switch to a provider that requires its own thought signatures (Gemini) is refused once another model has made tool calls in the current turn, because Gemini 3.8 Flash answers HTTP 400 (observed 2026-12-11, runs/observations/20261211T154831Z-midturn-switch-probe); a step-up refused for that reason sends route_subtask to the strong tier instead; NIM cache price set from evidence (NIM reported cached tokens).",
+    "1.0.0-rc.1 (2026-12-11): rewrite for per-call routing through the copperline/auto virtual model. Two tiers (strong, cheap) on two providers; floors on payments/ and auth/; step-up on 2 session signals; step-down only when the estimate pays; no-switch spacing; cost ceiling; latency target; failover on rate limits and overloads; context guard; sub-tasks on the cheap tier. Tuning-lane models from 0.2.0 dropped: Groq gpt-oss (8K tokens per minute cannot carry a SWE-rebench prompt) and Gemini 3.1 Flash-Lite (same provider as Flash).",
+    "0.2.0 (2026-12-09): warm cache only with provider evidence; records per provider call incl. failed attempts, which never feed estimates.",
+    "0.1.0 (2026-12-09): first version: floors after the engine."
   ],
-  "notes": "Copperline route policy v0 for the tuning lane (actually run) with the production lane documented for comparison. The engine only advises a tier; this policy applies floors AFTER the engine. Prices are USD per million tokens. Sources: interim/SOURCES.md.",
-  "active_lane": "tuning",
+  "notes": "Read POLICY.md for this file in plain words. Engine settings live in plugin/engines/<name>.json, outside this file, so swapping engines (ROUTE_ENGINE) never touches the policy. The engine only advises a tier and an effort; every rule below is applied by plugin/src/router.ts after the engine has answered. Prices are reference prices in USD per million tokens (we pay $0 on free tiers; the program allows reference prices times provider-reported usage). Sources and check dates are in each model's price_source.",
+  "tiers": {
+    "strong": "google/gemini-3.8-flash",
+    "cheap": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+  },
+  "pinned_model_when_off": "google/gemini-3.8-flash",
+  "effort": {
+    "strong": "medium",
+    "cheap": "medium",
+    "why": "medium is Pi 1.8.0's default thinking level, which configurations A and B run at. v1 never changes effort mid-session: on Gemini a different thinking level is a different request shape and is priced like a switch (tutorial 11 Dec)."
+  },
+  "default_tier": "strong",
+  "min_engine_confidence": 0.3,
   "floors": [
     {
-      "id": "floor:review",
-      "task_paths": [
-        "review"
-      ],
+      "id": "floor:sensitive-paths",
       "path_globs": [
         "payments/",
         "auth/"
       ],
-      "min_tier": 3
-    },
-    {
-      "id": "floor:plan",
-      "task_paths": [
-        "plan"
-      ],
-      "path_globs": [
-        "payments/",
-        "auth/"
-      ],
-      "min_tier": 3
+      "min_tier": "strong",
+      "why": "Changes to money movement or authentication get the strong model whatever the engine or the task text says."
     }
   ],
-  "default_tier": 2,
-  "switching": {
+  "step_up": {
+    "min_signals": 2,
+    "thresholds": {
+      "failed_commands": 2,
+      "same_file_edits": 3,
+      "calls_without_progress": 8
+    },
+    "why": "Two independent signs of struggle before paying for the strong model; one failed command is normal exploration."
+  },
+  "step_down": {
+    "calm_calls": 4,
+    "only_if_estimate_pays": true,
+    "why": "After 4 calls with no step-up signal, go to the cheap model, but only if the estimate says switching costs less than staying over the horizon. A step-down is one-way within a task: the strong model (Gemini) cannot take back a turn with the cheap model's tool calls in it."
+  },
+  "no_switch": {
+    "min_calls_between_switches": 3,
     "horizon_calls": 3,
     "min_savings_usd": 0.0005,
-    "floors_force_switch": true
+    "why": "Do not flip-flop: each switch throws away the prompt cache and the other model's thinking."
   },
-  "lanes": {
-    "tuning": {
-      "status": "run",
-      "tiers": {
-        "3": "google/gemini-3.8-flash",
-        "2": "google/gemini-3.1-flash-lite",
-        "1": "groq/openai/gpt-oss-20b"
-      }
-    },
-    "production": {
-      "status": "documented-only",
-      "tiers": {
-        "3": "anthropic/claude-opus-5-5",
-        "2": "anthropic/claude-sonnet-5-5",
-        "1": "anthropic/claude-haiku-5-5"
-      }
-    }
+  "cost_ceiling_usd_per_task": 1.0,
+  "latency_target_ms_per_call": 30000,
+  "latency_rule": "If the strong model's median latency over its last 3 calls is above the target and no step-up signal is active, the step-down wait (calm_calls) is waived; the estimate must still pay.",
+  "failover": {
+    "error_patterns": [
+      "429",
+      "503",
+      "500",
+      "502",
+      "504",
+      "rate limit",
+      "quota",
+      "overloaded",
+      "unavailable",
+      "timeout",
+      "timed out",
+      "resource_exhausted"
+    ],
+    "why": "On a retry after a rate limit or an overload, send the retry to the other tier's provider instead of waiting. A floor still holds: a floored task stays on the strong model and Pi retries it."
+  },
+  "context_guard": {
+    "max_fraction_of_window": 0.85,
+    "why": "If the prompt no longer fits comfortably in the cheap model's context window, use the strong model (1M window)."
+  },
+  "subtasks": {
+    "tier": "cheap",
+    "max_spec_chars": 6000,
+    "timeout_s": 900,
+    "why": "A sub-task starts from a written spec in a fresh context, so its cache is cold on any model: the cheap model is the default. When a step-up is due but refused (thought signatures), sub-tasks go to the strong model: a fresh context has no foreign tool calls, so Gemini accepts it.",
+    "tier_when_step_up_blocked": "strong"
   },
   "models": {
     "google/gemini-3.8-flash": {
@@ -62,83 +89,25 @@
       "cache_write_multiple": 1.0,
       "output": 3.75,
       "cache_ttl_s": 300,
-      "ttl_basis": "assumed: implicit caching, lifetime not published (best effort)",
-      "min_cache_prefix_tokens": 4096
+      "ttl_basis": "assumed: Gemini implicit caching, lifetime not published; observed 2026-12-09 in runs/observations/: hits are unreliable",
+      "min_cache_prefix_tokens": 4096,
+      "price_source": "$0.75 in / $3.75 out / $0.075 cached per Mtok, introductory to 31 Dec 2026 (doubles 1 Jan 2027). Secondary sources agreeing, checked 2026-12-11: https://apidog.com/blog/gemini-3-8-flash-pricing/ , https://eesel.ai/blog/gemini-3-8-flash-pricing ; official page https://ai.google.dev/pricing not read directly."
     },
-    "google/gemini-3.1-flash-lite": {
-      "input": 0.25,
-      "cache_read": 0.025,
-      "cache_write_multiple": 1.0,
-      "output": 1.5,
-      "cache_ttl_s": 300,
-      "ttl_basis": "assumed: implicit caching, lifetime not published (best effort)",
-      "min_cache_prefix_tokens": 4096
-    },
-    "groq/openai/gpt-oss-20b": {
-      "input": 0.17,
-      "cache_read": 0.085,
-      "cache_write_multiple": 1.0,
-      "output": 0.36,
-      "cache_ttl_s": 7200,
-      "ttl_basis": "documented: Groq prompt caching, up to 2 h without use; observed 2026-12-09: no cached tokens reported on a 2,809-token prefix; cache_read 0.085 = documented 50% discount, Pi 1.8.0 catalog says 0.09",
-      "min_cache_prefix_tokens": null
-    },
-    "groq/openai/gpt-oss-120b": {
-      "input": 0.33,
-      "cache_read": 0.17,
-      "cache_write_multiple": 1.0,
-      "output": 0.71,
-      "cache_ttl_s": 7200,
-      "ttl_basis": "documented: Groq prompt caching up to 2 h; prices from Pi 1.8.0 catalog (groq.json), matching the observed per-call cost",
-      "min_cache_prefix_tokens": null
-    },
-    "anthropic/claude-opus-5-5": {
-      "input": 4.0,
-      "cache_read": 0.2,
-      "cache_write_multiple": 1.25,
-      "output": 20.0,
-      "cache_ttl_s": 300,
-      "ttl_basis": "documented: 5-minute default, refreshed on each hit; minimum cacheable prompt 512 tokens",
-      "min_cache_prefix_tokens": 512
-    },
-    "anthropic/claude-sonnet-5-5": {
-      "input": 2.0,
-      "cache_read": 0.1,
-      "cache_write_multiple": 1.25,
-      "output": 10.0,
-      "cache_ttl_s": 300,
-      "ttl_basis": "documented: 5-minute default, refreshed on each hit; minimum cacheable prompt 512 tokens",
-      "min_cache_prefix_tokens": 512
-    },
-    "anthropic/claude-haiku-5-5": {
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
       "input": 0.1,
-      "cache_read": 0.01,
-      "cache_write_multiple": 1.25,
-      "output": 0.5,
+      "cache_read": 0.02,
+      "cache_write_multiple": 1.0,
+      "output": 0.25,
       "cache_ttl_s": 300,
-      "ttl_basis": "documented: 5-minute default, refreshed on each hit; minimum cacheable prompt 512 tokens",
-      "min_cache_prefix_tokens": 512
+      "ttl_basis": "observed 2026-12-11: NIM reported cacheRead 2112 on repeated prefixes within seconds (runs/observations/20261211T154831Z-midturn-switch-probe/live-copperline-auto); lifetime not published, 300 s assumed",
+      "min_cache_prefix_tokens": null,
+      "price_source": "Conservative reference: the highest of the published per-Mtok prices found on 2026-12-11 ($0.10 in / $0.25 out, TypingMind's OpenRouter estimate https://custom.typingmind.com/tools/estimate-llm-usage-costs/openrouter/nemotron-3-5-lightning ; others: $0.07/$0.20 Maxim, $0.06/$0.16 LLMReference, $0.05/$0.20 Fireworks and NVIDIA API). NIM free endpoint costs us $0. Gap to Gemini 3.8 Flash: 7.5x input, 15x output. Cache read $0.02 = the 20% ratio of Fireworks' listing ($0.01 read / $0.05 input) applied to our $0.10 reference; no NIM cache price is published."
     }
   },
-  "rules_engine": {
-    "tier3_keywords": [
-      "review",
-      "security",
-      "migration",
-      "refund",
-      "idempotency",
-      "concurrency",
-      "race",
-      "auth"
+  "provider_constraints": {
+    "needs_own_thought_signatures": [
+      "google"
     ],
-    "tier1_keywords": [
-      "rename",
-      "typo",
-      "format",
-      "comment",
-      "docstring",
-      "lint"
-    ],
-    "default_confidence": 0.55
+    "why": "Gemini 3 requires a thought_signature on every function call of the current turn; Pi 1.8.0 sends another model's tool calls without one, and Gemini 3.8 Flash answers HTTP 400 (observed 2026-12-11). So once the cheap model has made a tool call in a task, that task cannot move back to Gemini; the plugin refuses such a switch instead of rewriting the request."
   }
 }

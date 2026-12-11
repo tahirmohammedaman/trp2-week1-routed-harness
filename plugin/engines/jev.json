@@ -1,0 +1,5 @@
+{
+  "reask_every_calls": 5,
+  "max_task_chars": 6000,
+  "timeout_ms": 8000
+}

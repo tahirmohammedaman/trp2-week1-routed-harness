@@ -1,0 +1,32 @@
+{
+  "strong_keywords": [
+    "security",
+    "migration",
+    "concurrency",
+    "race",
+    "deadlock",
+    "refactor",
+    "auth",
+    "payments",
+    "timeout",
+    "proxy",
+    "regression",
+    "async",
+    "thread"
+  ],
+  "cheap_keywords": [
+    "rename",
+    "typo",
+    "format",
+    "comment",
+    "docstring",
+    "lint",
+    "readme",
+    "docs",
+    "enum",
+    "property",
+    "cleanup"
+  ],
+  "default_tier": "cheap",
+  "default_confidence": 0.4
+}

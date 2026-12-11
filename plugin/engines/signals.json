@@ -1,0 +1,10 @@
+{
+  "bias": -2.0,
+  "weights": {
+    "failed_commands_recent": 0.9,
+    "failing_tests": 1.2,
+    "max_edits_one_file": 0.35,
+    "calls_since_progress": 0.18,
+    "context_ktokens": 0.01
+  }
+}
