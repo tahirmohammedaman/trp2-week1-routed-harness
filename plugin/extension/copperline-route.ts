@@ -88,6 +88,7 @@ export default function (pi: any) {
   const latency: Record<string, number[]> = {};
   let seq = 0;
   let routerOverheadUsd = 0;
+  const failStreak: Record<string, number> = {};
 
   const write = (rec: Record<string, unknown>, ctx?: any) => {
     try {
@@ -169,7 +170,7 @@ export default function (pi: any) {
       const d: Decision = decide({
         policy, features: f, advice, state,
         reason: request.reason,
-        failed: request.failed ? { model: key(request.failed.model) ?? "", error: String(request.failed.message?.errorMessage ?? request.failed.message?.stopReason ?? "") } : null,
+        failed: request.failed ? { model: key(request.failed.model) ?? "", error: String(request.failed.message?.errorMessage ?? request.failed.message?.stopReason ?? ""), consecutive: failStreak[key(request.failed.model) ?? ""] ?? 1 } : null,
         off,
         strongLatencyMedianMs: median((latency[policy.tiers.strong] ?? []).slice(-3)),
         cheapContextWindow: Number(cheap?.contextWindow ?? 0),
@@ -288,6 +289,7 @@ export default function (pi: any) {
     if (recent.length > 50) recent.shift();
     rows.push({ model: served, usage: u, failed, duration_ms: m.durationMs ?? null, switched: rec.action === "switch", routed: !!pending });
     pending = null;
+    failStreak[served] = failed ? (failStreak[served] ?? 0) + 1 : 0;
     state = { ...state, costSoFarUsd: state.costSoFarUsd + price.total };
     if (!failed) {
       const now = Date.now();
@@ -310,7 +312,11 @@ export default function (pi: any) {
   });
 
   pi.on("agent_end", (event: any, ctx: any) => {
-    if (event?.willRetry) return;
+    // Pi ends the agent run after a failed attempt and then auto-retries; willRetry is not always set
+    // (observed in Harbor runs), so a run whose last call failed is treated as "may retry": the receipt
+    // file is still updated, but the `receipt` record is written only after a successful last call.
+    const lastFailed = rows.length > 0 && rows[rows.length - 1].failed;
+    if (event?.willRetry === true) return;
     const receipt = buildReceipt(policy, rows, { engine: engine.name, routeOff: off, routerOverheadUsd, switches: state.switches });
     try {
       mkdirSync(dirname(receiptPath), { recursive: true });
@@ -318,6 +324,7 @@ export default function (pi: any) {
     } catch (e) {
       ctx?.ui?.notify?.(`copperline-route: cannot write receipt: ${e}`, "error");
     }
+    if (lastFailed && event?.willRetry !== false) return;
     write({ kind: "receipt", receipt }, ctx);
     ctx?.ui?.notify?.(receipt.summary, "info");
   });

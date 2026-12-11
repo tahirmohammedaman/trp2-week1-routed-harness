@@ -190,7 +190,9 @@ test("router: cost ceiling, context guard, failover, kill switch", () => {
   assert.equal(decide(input({ state: strong, currentModel: G, advice: advice("strong") })).rule, "cost_ceiling");
   const big = decide(input({ state: { ...initialState(), tier: "cheap" }, currentModel: N, features: features({ contextTokens: 120000 }) }));
   assert.equal(big.rule, "context_guard");
-  const fo = decide(input({ state: { ...initialState(), tier: "strong" }, currentModel: G, advice: advice("strong"), reason: "retry", failed: { model: G, error: "503 This model is currently experiencing high demand" } }));
+  const early = decide(input({ state: { ...initialState(), tier: "strong" }, currentModel: G, advice: advice("strong"), reason: "retry", failed: { model: G, error: "503 This model is currently experiencing high demand", consecutive: 1 } }));
+  assert.equal(early.model, G, "one 503 is retried on the same model");
+  const fo = decide(input({ state: { ...initialState(), tier: "strong" }, currentModel: G, advice: advice("strong"), reason: "retry", failed: { model: G, error: "503 This model is currently experiencing high demand", consecutive: 3 } }));
   assert.equal(fo.rule, "failover");
   assert.equal(fo.model, N);
   const off = decide(input({ off: true, advice: advice("cheap", 1) }));

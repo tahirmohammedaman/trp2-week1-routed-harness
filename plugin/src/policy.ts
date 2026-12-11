@@ -34,7 +34,7 @@ export interface Policy {
   no_switch: { min_calls_between_switches: number; horizon_calls: number; min_savings_usd: number };
   cost_ceiling_usd_per_task: number;
   latency_target_ms_per_call: number;
-  failover: { error_patterns: string[] };
+  failover: { error_patterns: string[]; after_consecutive_failures: number };
   context_guard: { max_fraction_of_window: number };
   subtasks: { tier: TierName; tier_when_step_up_blocked: TierName; max_spec_chars: number; timeout_s: number };
   provider_constraints: { needs_own_thought_signatures: string[] };
@@ -75,6 +75,7 @@ export function validatePolicy(p: any): Policy {
   if (!isNum(p?.cost_ceiling_usd_per_task)) errs.push("cost_ceiling_usd_per_task missing");
   if (!isNum(p?.latency_target_ms_per_call)) errs.push("latency_target_ms_per_call missing");
   if (!Array.isArray(p?.failover?.error_patterns)) errs.push("failover.error_patterns missing");
+  if (!isNum(p?.failover?.after_consecutive_failures)) errs.push("failover.after_consecutive_failures missing");
   if (!isNum(p?.context_guard?.max_fraction_of_window)) errs.push("context_guard.max_fraction_of_window missing");
   if (!isTier(p?.subtasks?.tier)) errs.push("subtasks.tier must be cheap or strong");
   if (!isTier(p?.subtasks?.tier_when_step_up_blocked)) errs.push("subtasks.tier_when_step_up_blocked must be cheap or strong");

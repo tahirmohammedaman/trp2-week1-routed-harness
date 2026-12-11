@@ -12,7 +12,8 @@
 //                      engine does not insist on strong, spacing allows it, and the estimate pays
 //   5 cost ceiling     reference cost so far >= ceiling: cheap
 //   6 context guard    prompt too big for the cheap model's window: strong
-//   7 failover         retry after a rate limit / overload on the chosen model: the other tier
+//   7 failover         the last retry Pi will make (3rd consecutive rate limit / overload on the
+//                      chosen model): the other tier
 //   8 floors           nothing above can leave a task below its floor
 //   9 thought signatures  a switch TO a provider that needs its own thought signatures (Gemini) is
 //                      refused when another model made tool calls in this turn: Gemini answers
@@ -48,7 +49,7 @@ export interface DecideInput {
   state: RouterState;
   reason: "user" | "continuation" | "retry" | "direct";
   /** For reason "retry": the failed attempt's model key and error message. */
-  failed?: { model: string; error: string } | null;
+  failed?: { model: string; error: string; consecutive: number } | null;
   off: boolean;
   /** Median latency (ms) of the strong model's last 3 successful calls, or null. */
   strongLatencyMedianMs: number | null;
@@ -175,7 +176,9 @@ export function decide(i: DecideInput): Decision {
     steps.push(`context_guard: prompt ${f.contextTokens} tokens > ${p.context_guard.max_fraction_of_window} x cheap window ${i.cheapContextWindow}`);
   }
 
-  if (i.reason === "retry" && i.failed && i.failed.model === p.tiers[tier] && isTransient(p, i.failed.error)) {
+  if (i.reason === "retry" && i.failed && i.failed.model === p.tiers[tier] && isTransient(p, i.failed.error) && i.failed.consecutive < p.failover.after_consecutive_failures) {
+    steps.push(`retry on ${i.failed.model}: transient failure ${i.failed.consecutive} of ${p.failover.after_consecutive_failures} before failover`);
+  } else if (i.reason === "retry" && i.failed && i.failed.model === p.tiers[tier] && isTransient(p, i.failed.error)) {
     const other: TierName = tier === "strong" ? "cheap" : "strong";
     tier = other;
     rule = "failover";

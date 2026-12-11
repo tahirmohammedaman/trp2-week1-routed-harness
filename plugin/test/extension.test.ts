@@ -127,13 +127,19 @@ test("kill switch: /route off pins configuration A's model for every call, and /
   assert.match(notes.at(-1)!, /ON again/);
 });
 
-test("retry after a 503 on Gemini fails over to the other provider", async () => {
+test("retries stay on Gemini until Pi's last retry, which fails over to the other provider", async () => {
   const { pi, emit, route } = fakePi();
   extension(pi);
   const messages: any[] = [{ role: "user", content: "task" }];
-  const r0 = await route({ reason: "user", messages, thinkingLevel: "medium" });
-  await emit("message_end", { message: assistant(G, { input: 0, cacheRead: 0, output: 0 }, 0, "error", "503 This model is currently experiencing high demand") });
-  const r1 = await route({ reason: "retry", messages, failed: { model: r0.model, message: { stopReason: "error", errorMessage: "503 This model is currently experiencing high demand" } }, thinkingLevel: "medium" });
+  const err = "503 This model is currently experiencing high demand";
+  let r: any = await route({ reason: "user", messages, thinkingLevel: "medium" });
+  for (let k = 1; k <= 2; k++) {
+    await emit("message_end", { message: assistant(G, { input: 0, cacheRead: 0, output: 0 }, 0, "error", err) });
+    r = await route({ reason: "retry", messages, failed: { model: r.model, message: { stopReason: "error", errorMessage: err } }, thinkingLevel: "medium" });
+    assert.equal(`${r.model.provider}/${r.model.id}`, G, `retry ${k} stays on Gemini`);
+  }
+  await emit("message_end", { message: assistant(G, { input: 0, cacheRead: 0, output: 0 }, 0, "error", err) });
+  const r1 = await route({ reason: "retry", messages, failed: { model: r.model, message: { stopReason: "error", errorMessage: err } }, thinkingLevel: "medium" });
   assert.equal(`${r1.model.provider}/${r1.model.id}`, N);
   await emit("message_end", { message: assistant(N, { input: 1000, cacheRead: 0, output: 50 }) });
   const d = records().filter((x) => x.kind === "decision").at(-1);
