@@ -1,0 +1,161 @@
+Skipping image OS validation for hb__0ff565593bd9dcf0bc3098580a7c04ea: docker inspect returned 125
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/pi-bundle/pi-1.8.0-node-22.23.5.tar.gz main:/installed-agent/pi-bundle.tar.gz. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/pi-bundle/pi-1.8.0-node-22.23.5.tar.gz main:/installed-agent/pi-bundle.tar.gz: exit status 2
+. Stderr: None. 
+Running command: mkdir -p "$HOME/.nvm" && printf 'export PATH=/installed-agent/pi/bin:$PATH\n' > "$HOME/.nvm/nvm.sh" && . "$HOME/.nvm/nvm.sh" && pi --version
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/harbor_agent/pacer/request-pacer.ts main:/installed-agent/pacer/request-pacer.ts. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/harbor_agent/pacer/request-pacer.ts main:/installed-agent/pacer/request-pacer.ts: exit status 2
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/engines/. main:/installed-agent/copperline/engines. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/engines/. main:/installed-agent/copperline/engines: exit status 2
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/extension/. main:/installed-agent/copperline/extension. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/extension/. main:/installed-agent/copperline/extension: exit status 2
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/package.json main:/installed-agent/copperline/package.json. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/package.json main:/installed-agent/copperline/package.json: exit status 2
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/policy/. main:/installed-agent/copperline/policy. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/policy/. main:/installed-agent/copperline/policy: exit status 2
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/src/. main:/installed-agent/copperline/src. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/trp2-week1-routed-harness/plugin/src/. main:/installed-agent/copperline/src: exit status 2
+. Stderr: None. 
+Running command: pi_instruction_a88fe4b8ff704c129d7a9d448871531f="$PI_INSTRUCTION_A88FE4B8FF704C129D7A9D448871531F"; unset PI_INSTRUCTION_A88FE4B8FF704C129D7A9D448871531F; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_a88fe4b8ff704c129d7a9d448871531f" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model copperline/auto --extension /installed-agent/pacer/request-pacer.ts --extension /installed-agent/copperline/extension/copperline-route.ts 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to /var/home/cyberhelmet/trp/harbor-jobs/Best-20261211T193904Z-tune-rc5/AbsaOSS__generate-release-notes__rbSZFsP/agent/trajectory.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/harbor-jobs/Best-20261211T193904Z-tune-rc5/AbsaOSS__generate-release-notes__rbSZFsP/agent/. main:/logs/agent. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/trp/harbor-jobs/Best-20261211T193904Z-tune-rc5/AbsaOSS__generate-release-notes__rbSZFsP/agent/. main:/logs/agent: exit status 2
+. Stderr: None. 
+Collecting main service artifacts
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment AbsaOSS__generate-release-notes-207. Command: podman compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/.cache/harbor/tasks/packages/swe-rebench/AbsaOSS__generate-release-notes-207/9ad3c70e743b057fb4386cb43528aeb5f380a15b463448beb38d6f65161a82fb/tests/. main:/tests. Return code: 2. Stdout: [4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0musage: podman-compose [-h] [-v] [--in-pod in_pod] [--pod-args pod_args]
+                      [--env-file env_file] [-f file] [--profile profile]
+                      [-p PROJECT_NAME] [--podman-path PODMAN_PATH]
+                      [--podman-args args] [--podman-pull-args args]
+                      [--podman-push-args args] [--podman-build-args args]
+                      [--podman-inspect-args args] [--podman-run-args args]
+                      [--podman-start-args args] [--podman-stop-args args]
+                      [--podman-rm-args args] [--podman-volume-args args]
+                      [--no-ansi] [--no-cleanup] [--dry-run]
+                      [--parallel PARALLEL] [--verbose]
+                      {help,version,wait,systemd,pull,push,build,up,down,ps,run,exec,start,stop,restart,logs,config,port,pause,unpause,kill,stats,images} ...
+podman-compose: error: argument command: invalid choice: 'cp' (choose from 'help', 'version', 'wait', 'systemd', 'pull', 'push', 'build', 'up', 'down', 'ps', 'run', 'exec', 'start', 'stop', 'restart', 'logs', 'config', 'port', 'pause', 'unpause', 'kill', 'stats', 'images')
+Error: executing /usr/bin/podman-compose --in-pod=false --project-name absaoss__generate-release-notes__rbszfsp__env -f /tmp/tmp4h8v8adm/AbsaOSS__generate-release-notes__rbSZFsP__env-docker-compose-resources.json -f /var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /var/home/cyberhelmet/trp/uv-mirror/compose-uv-mirror.yaml -f /tmp/tmps0jrpoo5/docker-compose-environment.json -f /tmp/tmp8l2azqnz/docker-compose-mounts.json cp /var/home/cyberhelmet/.cache/harbor/tasks/packages/swe-rebench/AbsaOSS__generate-release-notes-207/9ad3c70e743b057fb4386cb43528aeb5f380a15b463448beb38d6f65161a82fb/tests/. main:/tests: exit status 2
+. Stderr: None. 

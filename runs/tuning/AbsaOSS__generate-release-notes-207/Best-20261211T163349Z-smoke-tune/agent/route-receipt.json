@@ -1,0 +1,50 @@
+{
+  "kind": "route_receipt",
+  "policy_version": "1.0.0-rc.2",
+  "engine": "signals",
+  "route_off": false,
+  "calls": 27,
+  "switches": 0,
+  "model_mix": {
+    "google/gemini-3.8-flash": {
+      "calls": 1,
+      "subtask_calls": 0,
+      "failed_calls": 1,
+      "input_uncached": 0,
+      "cache_read": 0,
+      "cache_write": 0,
+      "output": 0,
+      "reference_cost_usd": 0,
+      "share_of_calls": 0.037
+    },
+    "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "calls": 26,
+      "subtask_calls": 0,
+      "failed_calls": 3,
+      "input_uncached": 60305,
+      "cache_read": 743424,
+      "cache_write": 0,
+      "output": 2749,
+      "reference_cost_usd": 0.021586,
+      "share_of_calls": 0.963
+    }
+  },
+  "reference_cost_usd": {
+    "uncached_input": 0.006031,
+    "cached_input": 0.014868,
+    "cache_write": 0,
+    "output": 0.000687,
+    "total": 0.021586
+  },
+  "router_overhead_usd": 0,
+  "cache_hit_rate": 0.925,
+  "median_latency_ms": 2455,
+  "estimate_pinned_to_A": {
+    "label": "ESTIMATE",
+    "model": "google/gemini-3.8-flash",
+    "usd": 0.613105,
+    "method": "same token counts priced at A's prices; A-served calls keep their cache split, others get A's observed hit rate in this run"
+  },
+  "prices_note": "reference prices from the policy file (see each model's price_source); actual spend $0 on free tiers",
+  "summary": "copperline-route receipt (policy 1.0.0-rc.2, engine signals): 27 call(s): google/gemini-3.8-flash 1 call(s), nvidia/nvidia/nemotron-3.5-lightning-30b-a3b 26 call(s); 0 switch(es). Reference cost $0.0216 (uncached input $0.0060, cached input $0.0149, output $0.0007); cache hit rate 92.5%. ESTIMATE if pinned to google/gemini-3.8-flash: $0.6131. Actual spend $0 (free tiers)."
+}

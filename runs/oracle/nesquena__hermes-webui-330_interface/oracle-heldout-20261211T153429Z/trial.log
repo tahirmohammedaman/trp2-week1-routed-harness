@@ -1,0 +1,162 @@
+Trial nesquena__hermes-webui-330_inter__vwfPwxC failed: Environment start timed out after 1800.0 seconds
+Failed to download logs to /var/home/cyberhelmet/trp/harbor-jobs/oracle-heldout-20261211T153429Z/nesquena__hermes-webui-330_inter__vwfPwxC/agent: Could not resolve container for compose service 'main' in project 'nesquena__hermes-webui-330_inter__vwfpwxc__env'.
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/tasks.py", line 514, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 1108, in start
+    await self._run_docker_compose_command(["build"])
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 801, in _run_docker_compose_command
+    result = await self._collect_buffered_output(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 831, in _collect_buffered_output
+    stdout_bytes, stderr_bytes = await process.communicate(input=stdin_data)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/subprocess.py", line 201, in communicate
+    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/subprocess.py", line 181, in _read_stream
+    output = await stream.read()
+             ^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/streams.py", line 723, in read
+    block = await self.read(self._limit)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/streams.py", line 730, in read
+    await self._wait_for_data('read')
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/streams.py", line 539, in _wait_for_data
+    await self._waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 1901, in _start_agent_environment
+    await asyncio.wait_for(
+    ...<4 lines>...
+    )
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/tasks.py", line 513, in wait_for
+    async with timeouts.timeout(timeout):
+               ~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/timeouts.py", line 117, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 614, in run
+    await self._prepare()
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 657, in _prepare
+    await self._setup_agent_environment()
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 1895, in _setup_agent_environment
+    await self._start_agent_environment()
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 1908, in _start_agent_environment
+    raise EnvironmentStartTimeoutError(
+        f"Environment start timed out after {self._environment_build_timeout_sec} seconds"
+    ) from exc
+harbor.trial.errors.EnvironmentStartTimeoutError: Environment start timed out after 1800.0 seconds
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 855, in _download_role_logs
+    await self.agent_environment.download_dir(
+    ...<2 lines>...
+    )
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 1352, in download_dir
+    await self._platform.download_dir(source_dir, target_dir)
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 304, in download_dir
+    await self._download_via_engine_cp(f"{source_dir}/.", target_dir, service)
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 251, in _download_via_engine_cp
+    container = await self._resolve_service_container(service)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 230, in _resolve_service_container
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: Could not resolve container for compose service 'main' in project 'nesquena__hermes-webui-330_inter__vwfpwxc__env'.
+Collecting main service artifacts
+Failed to download artifact '/logs/artifacts' from service 'main' (best-effort)
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/tasks.py", line 514, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 1108, in start
+    await self._run_docker_compose_command(["build"])
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 801, in _run_docker_compose_command
+    result = await self._collect_buffered_output(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 831, in _collect_buffered_output
+    stdout_bytes, stderr_bytes = await process.communicate(input=stdin_data)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/subprocess.py", line 201, in communicate
+    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/subprocess.py", line 181, in _read_stream
+    output = await stream.read()
+             ^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/streams.py", line 723, in read
+    block = await self.read(self._limit)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/streams.py", line 730, in read
+    await self._wait_for_data('read')
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/streams.py", line 539, in _wait_for_data
+    await self._waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 1901, in _start_agent_environment
+    await asyncio.wait_for(
+    ...<4 lines>...
+    )
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/tasks.py", line 513, in wait_for
+    async with timeouts.timeout(timeout):
+               ~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/asyncio/timeouts.py", line 117, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 614, in run
+    await self._prepare()
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 657, in _prepare
+    await self._setup_agent_environment()
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 1895, in _setup_agent_environment
+    await self._start_agent_environment()
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/trial.py", line 1908, in _start_agent_environment
+    raise EnvironmentStartTimeoutError(
+        f"Environment start timed out after {self._environment_build_timeout_sec} seconds"
+    ) from exc
+harbor.trial.errors.EnvironmentStartTimeoutError: Environment start timed out after 1800.0 seconds
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/trial/artifact_handler.py", line 359, in _download_artifact
+    await source_env.service_download_file(
+    ...<3 lines>...
+    )
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 1363, in service_download_file
+    await self.download_file(source_path, target_path)
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 1348, in download_file
+    await self._platform.download_file(source_path, target_path)
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 278, in download_file
+    await self._download_via_engine_cp(source_path, target_path, service)
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 251, in _download_via_engine_cp
+    container = await self._resolve_service_container(service)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/cyberhelmet/.local/share/uv/tools/harbor/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 230, in _resolve_service_container
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: Could not resolve container for compose service 'main' in project 'nesquena__hermes-webui-330_inter__vwfpwxc__env'.

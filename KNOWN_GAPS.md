@@ -101,5 +101,5 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
       them out at the end.
     - Best tuning trials in the same windows were lost the same ways. Tuning runs are not in
       RESULTS.md.
-    - The reported held-out runs started at about 19:40 UTC: A with Step 5, B rerun from about 19:25,
-      both with the pacer service.
+    - The reported held-out runs: A with Step 5 and the B rerun,
+      both with the pacer service (B from 19:30, A from 19:39).

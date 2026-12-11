@@ -1,0 +1,1275 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a265f4-bb6b-7405-a5bb-e55b59c1fc6a",
+  "agent": {
+    "name": "copperline-pi",
+    "version": "1.8.0",
+    "model_name": "copperline/auto"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-11T16:34:28.957Z",
+      "source": "user",
+      "message": "Fix issues detected by Aquasec scanner - CWE-295: Improper Certificate Validation\n## Background\nFix and issue with usage of verify false in request.",
+      "extra": {
+        "pi_event_id": "f327d6fe",
+        "pi_parent_id": "003b3b62"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-11T16:34:33.162Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d840c3d0",
+        "pi_parent_id": "6df23542",
+        "provider": "google",
+        "api": "google-generative-ai",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-11T16:34:37.290Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "The user wants me to fix issues detected by Aquasec scanner related to CWE-295: Improper Certificate Validation. This typically involves fixing code that uses `verify: false` in SSL/TLS requests, which disables certificate verification and makes the connection vulnerable to man-in-the-middle attacks.\n\nI need to:\n1. First explore the codebase to find where `verify: false` is being used\n2. Fix those issues by proper certificate validation\n\nLet me start by searching for `verify false` or `verify:false` in the codebase.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-15fce526-4f7d-4b95-a8f4-ce42c06d56d4",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -r \"verify.*false\" --include=\"*.js\" --include=\"*.json\" --include=\"*.ts\" . 2>/dev/null | head -50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-15fce526-4f7d-4b95-a8f4-ce42c06d56d4",
+            "content": "./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/standardwebhooks/dist/index.js:\t\t\treturn this.publicKeys.some((publicKey) => ed().verify(signature, digest, publicKey, { zip215: false }));\n\n[Showing lines 7-7 of 7 (50.0KB limit). Full output: /tmp/pi-bash-cd3bc457b6eb454a.log]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1849,
+        "completion_tokens": 176,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 115,
+          "pi_total_tokens": 2025
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c5b7b1d3",
+        "pi_parent_id": "092e4654",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-27ea4b6e-74e3-4a06-aff2-8e078a595bb3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-11T16:34:45.342Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "The grep didn't find much. Let me search more specifically for SSL/TLS verification issues, perhaps looking for `https` requests with `rejectUnauthorized: false` or `verify: false` in the context of certificate validation.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-00004b37-e0ea-43fe-9de1-a4f8eaa7e5ab",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"rejectUnauthorized\" --include=\"*.js\" --include=\"*.json\" --include=\"*.ts\" . 2>/dev/null | head -50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-00004b37-e0ea-43fe-9de1-a4f8eaa7e5ab",
+            "content": "./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/@types/node/https.d.ts:14:        rejectUnauthorized?: boolean | undefined; // Defaults to true\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/@types/node/https.d.ts:178:     * `pfx`, `rejectUnauthorized`, `secureOptions`, `secureProtocol`, `servername`, `sessionIdContext`, `highWaterMark`.\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/@types/node/quic.d.ts:465:         *   with `rejectUnauthorized: true`.\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/@types/node/quic.d.ts:522:        rejectUnauthorized?: boolean | undefined;\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/@types/node/tls.d.ts:397:                rejectUnauthorized?: boolean | undefined;\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/@types/node/tls.d.ts:575:        rejectUnauthorized?: boolean | undefined;\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/openai/auth/x509-transport.js:194:                        rejectUnauthorized: true,\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/openai/auth/x509-transport.js:239:        rejectUnauthorized: true,\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/openai/src/auth/x509-transport.ts:205:  rejectUnauthorized: true;\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/openai/src/auth/x509-transport.ts:280:              rejectUnauthorized: true,\n./installed-agent/pi/lib/node_modules/@earendil-works/pi-coding-agent/node_modules/openai/src/auth/x509-transport.ts:329:    rejectUnauthorized: true,",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2145,
+        "completion_tokens": 108,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 47,
+          "pi_total_tokens": 2253
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3b964fe0",
+        "pi_parent_id": "28712017",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-cfd42fa7-be15-4470-97ae-55bbf59bf48c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-11T16:34:52.554Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Let me search more specifically in the project code (not node_modules) for any certificate validation issues.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-c913913d-d01b-46e4-b71a-85a3d8bf6d43",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"verify.*:\" --include=\"*.js\" --include=\"*.ts\" --include=\"*.json\" . 2>/dev/null | grep -v node_modules | head -50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-c913913d-d01b-46e4-b71a-85a3d8bf6d43",
+            "content": "ternal_0.conda\",\"mpich-4.2.1-external_0.conda\",\"mpifx-20.1-h283aecc_1.tar.bz2\",\"mpifx-20.1-h3d16c9e_0.tar.bz2\",\"mpifx-20.1-h3d16c9e_1.tar.bz2\",\"mpifx-20.1-h5cd5249_0.tar.bz2\",\"mpifx-20.1-h5cd5249_1.tar.bz2\",\"mpifx-20.1-hd48e553_1.tar.bz2\",\"msgspec-0.13.0-py310h1fa729e_0.conda\",\"msgspec-0.13.0-py311h2582759_0.conda\",\"msgspec-0.13.0-py38h1de0b5d_0.conda\",\"msgspec-0.13.0-py39h72bdee0_0.conda\",\"mumps-mpi-5.2.1-h04144ec_13.conda\",\"mumps-mpi-5.2.1-h22282ff_12.conda\",\"mumps-mpi-5.2.1-h5b51c9e_14.conda\",\"mumps-mpi-5.2.1-h61157de_14.conda\",\"mumps-mpi-5.2.1-h811da75_12.conda\",\"mumps-mpi-5.2.1-h9d66016_13.conda\",\"mumps-mpi-5.6.2-h5b51c9e_0.conda\",\"mumps-mpi-5.6.2-h5b51c9e_1.conda\",\"mumps-mpi-5.6.2-h5b51c9e_2.conda\",\"mumps-mpi-5.6.2-h61157de_0.conda\",\"mumps-mpi-5.6.2-h61157de_1.conda\",\"mumps-mpi-5.6.2-h61157de_2.conda\",\"mumps-seq-5.2.1-h5c37537_14.conda\",\"mumps-seq-5.2.1-h74384fa_13.conda\",\"mumps-seq-5.2.1-h8b41acc_12.conda\",\"mumps-seq-5.6.2-h5c37537_0.conda\",\"mumps-seq-5.6.2-h5c37537_1.conda\",\"mumps-seq-5.6.2-h5c37537_2.conda\",\"mvapich-4.1-shs_cuda_hded4a39_4.conda\",\"namaster-1.6-py310h59d84b5_6.conda\",\"namaster-1.6-py311h65b8726_6.conda\",\"namaster-1.6-py312h31119b3_6.conda\",\"namaster-1.6-py39h9b489bb_6.conda\",\"nbconvert-6.2.0rc0-py37h89c1867_0.tar.bz2\",\"nbconvert-6.2.0rc0-py37h9c2f6ca_0.tar.bz2\",\"nbconvert-6.2.0rc0-py38h578d9bd_0.tar.bz2\",\"nbconvert-6.2.0rc0-py39hf3d152e_0.tar.bz2\",\"ncvis-climate-2022.08.28-h32fd8a7_2.conda\",\"ncvis-climate-2022.08.28-h48104de_0.conda\",\"ncvis-climate-2022.08.28-h48104de_1.conda\",\"ncvis-climate-2022.09.01-h006bdd1_1.conda\",\"ncvis-climate-2022.09.01-h32fd8a7_0.conda\",\"netcdf-fortran-4.5.4-mpi_mpich_hd09bd1e_1.tar.bz2\",\"netcdf-fortran-4.5.4-mpi_openmpi_hc58b31e_1.tar.bz2\",\"netcdf-fortran-4.5.4-nompi_hc402ea5_101.tar.bz2\",\"netcdf-fortran-4.6.0-mpi_mpich_hd09bd1e_0.tar.bz2\",\"netcdf-fortran-4.6.0-mpi_openmpi_hc58b31e_0.tar.bz2\",\"netcdf-fortran-4.6.0-nompi_hc402ea5_100.tar.bz2\",\"newrelic-11.0.0-py310h139afa4_0.conda\",\"newrelic-11.0.0-py311haee01d2_0.conda\",\"newrelic-11.0.0-py312h5253ce2_0.conda\",\"newrelic-11.0.0-py313h54dd161_0.conda\",\"newrelic-11.0.0-py314h31f8a6b_0.conda\",\"newrelic-2.72.1.53-py35_0.tar.bz2\",\"numpy-1.11.0-py27_blas_openblas_100.tar.bz2\",\"numpy-1.11.0-py34_blas_openblas_100.tar.bz2\",\"numpy-1.11.0-py35_blas_openblas_100.tar.bz2\",\"numpy-2.0.0rc1-py310h515e003_0.conda\",\"numpy-2.0.0rc1-py311h1461c94_0.conda\",\"numpy-2.0.0rc1-py312h22e1c76_0.conda\",\"numpy-2.0.0rc1-py39ha0965c0_0.conda\",\"numpy-2.0.0rc1-py39hb0d58de_0.conda\",\"numpy-2.0.0rc2-py310h515e003_0.conda\",\"numpy-2.0.0rc2-py311h1461c94_0.conda\",\"numpy-2.0.0rc2-py312h22e1c76_0.conda\",\"numpy-2.0.0rc2-py39ha0965c0_0.conda\",\"numpy-2.0.0rc2-py39hb0d58de_0.conda\",\"numpy-2.1.0rc1-py310hf9f9071_0.conda\",\"numpy-2.1.0rc1-py311hed25524_0.conda\",\"numpy-2.1.0rc1-py312h1103770_0.conda\",\"numpy-2.2.0rc1-py310h5851e9f_0.conda\",\"numpy-2.2.0rc1-py311hf916aec_0.conda\",\"numpy-2.2.0rc1-py312h7e784f5_0.conda\",\"numpy-2.2.0rc1-py313h151ba9f_0.conda\",\"numpy-2.2.0rc1-py313hb30382a_0.conda\",\"nvmath-python-dx-0.1.0-py312h7900ff3_201.conda\",\"occt-7.4.0-h74ec91c_7.tar.bz2\",\"occt-7.4.0-h9121d39_4.tar.bz2\",\"occt-7.4.0-h9121d39_5.tar.bz2\",\"occt-7.4.0-h9121d39_6.tar.bz2\",\"occt-7_9_1-all_hf72cfef_200.conda\",\"occt-7_9_1-novtk_h09ba48e_100.conda\",\"omniorb-libs-4.2.5-h727a467_1.tar.bz2\",\"omniorb-libs-4.2.5-he49606f_1.tar.bz2\",\"onnx-12.0.0-py310h3d64581_0.tar.bz2\",\"onnx-12.0.0-py37hf6b0e3c_0.tar.bz2\",\"onnx-12.0.0-py38h8d49f1e_0.tar.bz2\",\"onnx-12.0.0-py38hb4a358c_0.tar.bz2\",\"onnx-12.0.0-py39hc140e12_0.tar.bz2\",\"onnx-12.0.0-py39hfc621d9_0.tar.bz2\",\"openblas-0.3.11-openmp_h845181d_0.tar.bz2\",\"openblas-0.3.11-openmp_h845181d_1.tar.bz2\",\"openblas-0.3.11-openmp_hcb7a313_0.tar.bz2\",\"openblas-0.3.11-openmp_hcb7a313_1.tar.bz2\",\"openblas-0.3.11-pthreads_h04b7a96_0.tar.bz2\",\"openblas-0.3.11-pthreads_h04b7a96_1.tar.bz2\",\"openblas-0.3.11-pthreads_h43bd3aa_0.tar.bz2\",\"openblas-0.3.11-pthreads_h43bd3aa_1.tar.bz2\",\"opencv-3.2.0-np111py27_0.tar.bz2\",\"opencv-3.2.0-np111py35_0.tar.bz2\",\"opencv-3.2.0-np111py36_0.tar.bz2\",\"opencv-3.2.0-np112py27_0.tar.bz2\",\"opencv-3.2.0-np112py35_0.tar.bz2\",\"opencv-3.2.0-np112py36_0.tar.bz2\",\"opencv-python-headless-4.11.0.86-py310hf71b8c6_0.conda\",\"opencv-python-headless-4.11.0.86-py310hf71b8c6_1.conda\",\"opencv-python-headless-4.11.0.86-py311hfdbb021_0.conda\",\"opencv-python-headless-4.11.0.86-py311hfdbb021_1.conda\",\"opencv-python-headless-4.11.0.86-py312h2ec8cdc_0.conda\",\"opencv-python-headless-4.11.0.86-py312h2ec8cdc_1.conda\",\"opencv-python-headless-4.11.0.86-py313h46c70d0_1.conda\",\"opencv-python-headless-4.11.0.86-py39hf88036b_0.conda\",\"opencv-python-headless-4.11.0.86-py39hf88036b_1.conda\",\"openexr-2.5.0-he513fc3_0.tar.bz2\",\"openexr-3.3.1-h6ed009d_0.conda\",\"openjdk-10.0.2-h14c3975_1002.tar.bz2\",\"openjdk-10.0.2-h14c3975_1003.tar.bz2\",\"openjdk-10.0.2-h14c3975_1014.tar.bz2\",\"openjdk-11.0.1-h14c3975_1002.tar.bz2\",\"openjdk-11.0.1-h14c3975_1003.tar.bz2\",\"openjdk-11.0.1-h14c3975_1010.tar.bz2\",\"openjdk-11.0.1-h14c3975_1011.tar.bz2\",\"openjdk-11.0.1-h14c3975_1012.tar.bz2\",\"openjdk-11.0.1-h14c3975_1013.tar.bz2\",\"openjdk-11.0.1-zulu11.2.3_1001.tar.bz2\",\"openjdk-9.0.7-h14c3975_1002.tar.bz2\",\"openjdk-9.0.7-h14c3975_1003.tar.bz2\",\"openjdk-9.0.7-h14c3975_1004.tar.bz2\",\"openjdk-9.0.7-h14c3975_1014.tar.bz2\",\"openmm-torch-0.1-py36h4f6047c_0.tar.bz2\",\"openmm-torch-0.1-py36h4f6047c_1.tar.bz2\",\"openmm-torch-0.1-py36h55d64de_2.tar.bz2\",\"openmm-torch-0.1-py36h661dc65_0.tar.bz2\",\"openmm-torch-0.1-py36h661dc65_1.tar.bz2\",\"openmm-torch-0.1-py36ha99c17c_0.tar.bz2\",\"openmm-torch-0.1-py36ha99c17c_1.tar.bz2\",\"openmm-torch-0.1-py36hb948bb1_0.tar.bz2\",\"openmm-torch-0.1-py36hb948bb1_1.tar.bz2\",\"openmm-torch-0.1-py37h4582602_2.tar.bz2\",\"openmm-torch-0.1-py37h4f7c550_0.tar.bz2\",\"openmm-torch-0.1-py37h4f7c550_1.tar.bz2\",\"openmm-torch-0.1-py37h8ab6c79_0.tar.bz2\",\"openmm-torch-0.1-py37h8ab6c79_1.tar.bz2\",\"openmm-torch-0.1-py37hb21a63e_0.tar.bz2\",\"openmm-torch-0.1-py37hb21a63e_1.tar.bz2\",\"openmm-torch-0.1-py37hdeed055_0.tar.bz2\",\"openmm-torch-0.1-py37hdeed055_1.tar.bz2\",\"openmm-torch-0.1-py38h0023cba_0.tar.bz2\",\"openmm-torch-0.1-py38h0023cba_1.tar.bz2\",\"openmm-torch-0.1-py38h0925fc4_0.tar.bz2\",\"openmm-torch-0.1-py38h0925fc4_1.tar.bz2\",\"openmm-torch-0.1-py38h0dc167b_0.tar.bz2\",\"openmm-torch-0.1-py38h0dc167b_1.tar.bz2\",\"openmm-torch-0.1-py38hb140cf0_0.tar.bz2\",\"openmm-torch-0.1-py38hb140cf0_1.tar.bz2\",\"openmm-torch-0.1-py38hfe53b8f_2.tar.bz2\",\"openmm-torch-0.1-py39h40ed06c_2.tar.bz2\",\"openmm-torch-0.1-py39h44c171a_1.tar.bz2\",\"openmm-torch-0.1-py39h8b4681d_1.tar.bz2\",\"openmm-torch-0.1-py39hc6f8152_1.tar.bz2\",\"openmm-torch-0.1-py39hfad9130_1.tar.bz2\",\"openmpi-5.0.0-external_0.conda\",\"openmpi-5.0.0-external_1.conda\",\"openmpi-5.0.0-external_2.conda\",\"openmpi-5.0.1-external_0.conda\",\"openmpi-5.0.1-external_1.conda\",\"openmpi-5.0.1-external_2.conda\",\"openmpi-5.0.1-external_3.conda\",\"openmpi-5.0.2-external_0.conda\",\"openmpi-5.0.2-external_1.conda\",\"openmpi-5.0.2-external_2.conda\",\"openmpi-5.0.3-external_0.conda\",\"openmpi-5.0.3-external_1.conda\",\"openmpi-5.0.3-external_2.conda\",\"openmpi-5.0.5-hd45feaf_104.conda\",\"openmpi-mpicc-4.0.2-h516909a_3.tar.bz2\",\"openmpi-mpicxx-4.0.2-hc9558a2_3.tar.bz2\",\"openmpi-mpifort-4.0.2-he991be0_3.tar.bz2\",\"openpmd-validator-1.1.0.4-py310h278f3c1_0.conda\",\"openpmd-validator-1.1.0.4-py310h278f3c1_1.conda\",\"openpmd-validator-1.1.0.4-py311h1f0f07a_1.conda\",\"openpmd-validator-1.1.0.4-py38h31356c5_0.conda\",\"openpmd-validator-1.1.0.4-py38h31356c5_1.conda\",\"openpmd-validator-1.1.0.4-py39h0f8d45d_0.conda\",\"openpmd-validator-1.1.0.4-py39h0f8d45d_1.conda\",\"openssl-3.0.4-h166bdaf_0.tar.bz2\",\"openssl-3.0.4-h166bdaf_1.tar.bz2\",\"openturns-1.21rc1-py310h9820007_1.conda\",\"openturns-1.21rc1-py310hec5544e_0.conda\",\"openturns-1.21rc1-py311h1a2ecec_0.conda\",\"openturns-1.21rc1-py311h7e75c35_1.conda\",\"openturns-1.21rc1-py38h56c19e5_0.conda\",\"openturns-1.21rc1-py38hdc8aef9_1.conda\",\"openturns-1.21rc1-py39h224db8b_0.conda\",\"openturns-1.21rc1-py39h9239852_1.conda\",\"orange3-3.31.0-py310hb5077e9_1.tar.bz2\",\"orange3-3.31.0-py310hb5077e9_2.tar.bz2\",\"ortools-cpp-9.2-h0343aa2_5.tar.bz2\",\"ortools-cpp-9.2-h06e27a4_5.tar.bz2\",\"ortools-cpp-9.2-h0e484a6_5.tar.bz2\",\"ortools-cpp-9.2-h50423b7_5.tar.bz2\",\"ortools-cpp-9.2-h6d9bd8e_5.tar.bz2\",\"ortools-cpp-9.2-h6fd80a2_5.tar.bz2\",\"ortools-cpp-9.2-h75c2bb6_5.tar.bz2\",\"ortools-cpp-9.2-h9dd34ca_5.tar.bz2\",\"ortools-cpp-9.2-hbf53673_5.tar.bz2\",\"ortools-cpp-9.2-hc446982_5.tar.bz2\",\"ortools-cpp-9.2-hd3093bc_5.tar.bz2\",\"ortools-cpp-9.2-hfa76038_5.tar.bz2\",\"ortools-python-9.2-py310h7737593_5.tar.bz2\",\"ortools-python-9.2-py310hd4c1952_5.tar.bz2\",\"ortools-python-9.2-py39hf7849ec_5.tar.bz2\",\"ortools-python-9.2-py39hfa683b7_5.tar.bz2\",\"pandas-stubs-1.4.2.220626-py310hff52083_0.tar.bz2\",\"pandas-stubs-1.4.2.220626-py38h373033e_0.tar.bz2\",\"pandas-stubs-1.4.2.220626-py38h578d9bd_0.tar.bz2\",\"pandas-stubs-1.4.2.220626-py39h4162558_0.tar.bz2\",\"pandas-stubs-1.4.2.220626-py39hf3d152e_0.tar.bz2\",\"papilo-2.4.0-he395102_0.conda\",\"pari-2.13.2-hddaffa3_0.tar.bz2\",\"patchelf-0.18.0-h59595ed_0.conda\",\"patchelf-0.18.0-h59595ed_1.conda\",\"pathos-0.2.0-py35_0.tar.bz2\",\"pcl-1.15.0-hfe7170b_1.conda\",\"pennylane-lightning-0.19.0-py310he3072ea_1.tar.bz2\",\"pennylane-lightning-0.19.0-py37h27983e4_1.tar.bz2\",\"pennylane-lightning-0.19.0-py38hd3aa62d_1.tar.bz2\",\"pennylane-lightning-0.19.0-py39hf1b4069_1.tar.bz2\",\"petsc-3.22.3-cuda11_complex_h5ce9cbd_101.conda\",\"petsc-3.22.3-cuda11_complex_h5ce9cbd_102.conda\",\"petsc-3.22.3-cuda11_complex_he184e62_101.conda\",\"petsc-3.22.3-cuda11_complex_he184e62_102.conda\",\"petsc-3.22.3-cuda12_complex_h82b52a3_101.conda\",\"petsc-3.22.3-cuda12_complex_h82b52a3_102.conda\",\"petsc-3.22.3-cuda12_complex_h8442a08_101.conda\",\"petsc-3.22.3-cuda12_complex_h8442a08_102.conda\",\"piff-1.1.0-py36h5fab9bb_0.tar.bz2\",\"piff-1.1.0-py37h89c1867_0.tar.bz2\",\"piff-1.1.0-py38h578d9bd_0.tar.bz2\",\"piff-1.1.0-py39hf3d152e_0.tar.bz2\",\"pinocchio-2.9.1-py36h9e5d492_0.tar.bz2\",\"pinocchio-2.9.1-py37h5f1835d_0.tar.bz2\",\"pinocchio-2.9.1-py38hd23d2ce_0.tar.bz2\",\"pinocchio-2.9.1-py39hbcdfc36_0.tar.bz2\",\"polars-0.20.3-py310h0dd625b_0.conda\",\"polars-0.20.3-py311h2bb2bab_0.conda\",\"polars-0.20.3-py312hfa2e56e_0.conda\",\"polars-0.20.3-py38hb6fba9e_0.conda\",\"polars-0.20.3-py39h927a070_0.conda\",\"polars-0.20.3-py39hfdfc011_0.conda\",\"polyagamma-1.3.2b3-py36h8f6f2f9_0.tar.bz2\",\"polyagamma-1.3.2b3-py37h5e8e339_0.tar.bz2\",\"polyagamma-1.3.2b3-py38h497a2fe_0.tar.bz2\",\"polyagamma-1.3.2b3-py39h3811e60_0.tar.bz2\",\"poppler-0.89.0-h2043558_4.tar.bz2\",\"poppler-0.89.0-h72fac5a_2.tar.bz2\",\"poppler-0.89.0-hfa7425e_3.tar.bz2\",\"postgis-2.4.3+9.6.8-0.tar.bz2\",\"postgresql-16.1-h7387d8b_4.conda\",\"postgresql-16.1-h8972f4a_1.conda\",\"postgresql-16.1-h8972f4a_2.conda\",\"postgresql-plpython-16.1-py310hd093153_1.conda\",\"postgresql-plpython-16.1-py310hd093153_2.conda\",\"postgresql-plpython-16.1-py310hdd8bd8b_4.conda\",\"postgresql-plpython-16.1-py311h4204730_4.conda\",\"postgresql-plpython-16.1-py311hf60bfc6_1.conda\",\"postgresql-plpython-16.1-py311hf60bfc6_2.conda\",\"postgresql-plpython-16.1-py312h8532d62_4.conda\",\"postgresql-plpython-16.1-py312hcc5c902_1.conda\",\"postgresql-plpython-16.1-py312hcc5c902_2.conda\",\"postgresql-plpython-16.1-py38h0f07e32_1.conda\",\"postgresql-plpython-16.1-py38h0f07e32_2.conda\",\"postgresql-plpython-16.1-py38hd157e84_4.conda\",\"postgresql-plpython-16.1-py39h5ae07a4_1.conda\",\"postgresql-plpython-16.1-py39h5ae07a4_2.conda\",\"postgresql-plpython-16.1-py39ha00ab12_4.conda\",\"protobuf-3.21.1-py310hd8f1fbe_0.tar.bz2\",\"protobuf-3.21.1-py37hd23a5d3_0.tar.bz2\",\"protobuf-3.21.1-py38ha8be2cd_0.tar.bz2\",\"protobuf-3.21.1-py38hfa26641_0.tar.bz2\",\"protobuf-3.21.1-py39h0e26352_0.tar.bz2\",\"protobuf-3.21.1-py39h5a03fae_0.tar.bz2\",\"prov-1.4.0-py35_0.tar.bz2\",\"ptxcompiler-0.3.0-py37h47a23ca_1.tar.bz2\",\"ptxcompiler-0.3.0-py37h5c6e5b8_0.tar.bz2\",\"ptxcompiler-0.3.0-py37h7bcea10_1.tar.bz2\",\"ptxcompiler-0.3.0-py37h9efbbda_0.tar.bz2\",\"ptxcompiler-0.3.0-py38h1598eb0_0.tar.bz2\",\"ptxcompiler-0.3.0-py38h4ef7e3e_0.tar.bz2\",\"ptxcompiler-0.3.0-py38hca921df_1.tar.bz2\",\"ptxcompiler-0.3.0-py38hf5442af_1.tar.bz2\",\"ptxcompiler-0.3.0-py39h1a29bd1_1.tar.bz2\",\"ptxcompiler-0.3.0-py39h5f41f9b_0.tar.bz2\",\"ptxcompiler-0.3.0-py39hcf40d7a_1.tar.bz2\",\"ptxcompiler-0.3.0-py39hd768230_0.tar.bz2\",\"puma-3.0.0-py36hefa481c_0.tar.bz2\",\"puma-3.0.0-py37hf0709b1_0.tar.bz2\",\"puma-3.0.0-py38haeea490_0.tar.bz2\",\"puma-3.0.0-py39h3d6a961_0.tar.bz2\",\"pybase64-1.3.0-py310h2372a71_0.conda\",\"pybase64-1.3.0-py310h2372a71_1.conda\",\"pybase64-1.3.0-py311h459d7ec_0.conda\",\"pybase64-1.3.0-py311h459d7ec_1.conda\",\"pybase64-1.3.0-py312h98912ed_1.conda\",\"pybase64-1.3.0-py38h01eb140_0.conda\",\"pybase64-1.3.0-py38h01eb140_1.conda\",\"pybase64-1.3.0-py38hbe4189c_0.conda\",\"pybase64-1.3.0-py39hd1e30aa_0.conda\",\"pybase64-1.3.0-py39hd1e30aa_1.conda\",\"pybase64-1.3.0-py39hf860d4a_0.conda\",\"pybase64-1.3.0-py39hf860d4a_1.conda\",\"pybase64-1.3.2-py310h2372a71_0.conda\",\"pybase64-1.3.2-py311h459d7ec_0.conda\",\"pybase64-1.3.2-py312h98912ed_0.conda\",\"pybase64-1.3.2-py38h01eb140_0.conda\",\"pybase64-1.3.2-py39hd1e30aa_0.conda\",\"pybase64-1.3.2-py39hf860d4a_0.conda\",\"pycrdt-0.8.13-py310hcb5633a_0.conda\",\"pycrdt-0.8.13-py311h46250e7_0.conda\",\"pycrdt-0.8.13-py312h4b3b743_0.conda\",\"pycrdt-0.8.13-py38h0cc4f7c_0.conda\",\"pycrdt-0.8.13-py39h9fdd4d6_0.conda\",\"pycrdt-0.8.13-py39he9b4010_0.conda\",\"pydantic-1.10.12-py310h2372a71_0.conda\",\"pydantic-1.10.12-py311h459d7ec_0.conda\",\"pydantic-1.10.12-py38h01eb140_0.conda\",\"pydantic-1.10.12-py38hbe4189c_0.conda\",\"pydantic-1.10.12-py39hd1e30aa_0.conda\",\"pydantic-1.10.12-py39hf860d4a_0.conda\",\"pydantic-1.10.4-py310h1fa729e_0.conda\",\"pydantic-1.10.4-py311h2582759_0.conda\",\"pydantic-1.10.4-py38h1de0b5d_0.conda\",\"pydantic-1.10.4-py38h5c95235_0.conda\",\"pydantic-1.10.4-py39h3d6e266_0.conda\",\"pydantic-1.10.4-py39h72bdee0_0.conda\",\"pydantic-core-2.14.6-py310hcb5633a_0.conda\",\"pydantic-core-2.14.6-py311h46250e7_0.conda\",\"pydantic-core-2.14.6-py312h4b3b743_0.conda\",\"pydantic-core-2.14.6-py38h0cc4f7c_0.conda\",\"pydantic-core-2.14.6-py39h9fdd4d6_0.conda\",\"pydantic-core-2.14.6-py39he9b4010_0.conda\",\"pyemd-0.5.1-py27h637b7d7_1000.tar.bz2\",\"pyemd-0.5.1-py27hf8a1672_0.tar.bz2\",\"pyemd-0.5.1-py36h637b7d7_1000.tar.bz2\",\"pyemd-0.5.1-py36hf8a1672_0.tar.bz2\",\"pyemd-0.5.1-py37h637b7d7_1000.tar.bz2\",\"pyemd-0.5.1-py37hf8a1672_0.tar.bz2\",\"pygpu-0.6.5-0.tar.bz2\",\"pyinterp-2025.11.0-mkl2726adb_.conda\",\"pyinterp-2025.11.0-mkl58f7663_.conda\",\"pyinterp-2025.11.0-mkl99d7e9f_.conda\",\"pyinterp-2025.11.0-mkle9f8188_.conda\",\"pyinterp-2025.11.0-openblas16aa1a0_.conda\",\"pyinterp-2025.11.0-openblas9c4b340_.conda\",\"pyinterp-2025.11.0-openblasb4a95e8_.conda\",\"pyinterp-2025.11.0-openblasec4b7d0_.conda\",\"pymc-4.0.0-py310hba2d53b_0.tar.bz2\",\"pymc-4.0.0-py37h249fa81_0.tar.bz2\",\"pymc-4.0.0-py38h83c9d95_0.tar.bz2\",\"pymc-4.0.0-py39ha563b64_0.tar.bz2\",\"pyopencl-2021.2-py36h706143c_0.tar.bz2\",\"pyopencl-2021.2-py37h0379df6_0.tar.bz2\",\"pyopencl-2021.2-py37hda21425_0.tar.bz2\",\"pyopencl-2021.2-py39h5472131_0.tar.bz2\",\"pypy3.6-7.3.3-h15820a2_1.tar.bz2\",\"pypy3.6-7.3.3-h45e8706_1.tar.bz2\",\"pypy3.6-7.3.3-he1ebe50_2.tar.bz2\",\"pypy3.7-7.3.3-h0effd1a_1.tar.bz2\",\"pypy3.7-7.3.3-h7f93f3b_2.tar.bz2\",\"pypy3.7-7.3.5-hc4e864a_6.tar.bz2\",\"pypy3.7-7.3.6-hbc09475_0.tar.bz2\",\"pypy3.8-7.3.8-h5001382_0.tar.bz2\",\"pypy3.8-7.3.8-h5bd2d06_0.tar.bz2\",\"pypy3.9-7.3.8-h56abe6f_0.tar.bz2\",\"pypy3.9-7.3.8-h986b250_0.tar.bz2\",\"pypylibtiff-0.5.0.post0-py310hde0235c_0.conda\",\"pypylibtiff-0.5.0.post0-py310hde0235c_1.conda\",\"pypylibtiff-0.5.0.post0-py311hc1c30a8_1.conda\",\"pypylibtiff-0.5.0.post0-py38h4b5241e_0.conda\",\"pypylibtiff-0.5.0.post0-py38h4b5241e_1.conda\",\"pypylibtiff-0.5.0.post0-py38hc8a0c6b_0.conda\",\"pypylibtiff-0.5.0.post0-py38hc8a0c6b_1.conda\",\"pypylibtiff-0.5.0.post0-py39h4ea4b62_0.conda\",\"pypylibtiff-0.5.0.post0-py39h4ea4b62_1.conda\",\"pypylibtiff-0.5.0.post0-py39hcea64a5_0.conda\",\"pypylibtiff-0.5.0.post0-py39hcea64a5_1.conda\",\"pypylibtiff-0.5.1-py310hb3ec977_0.conda\",\"pypylibtiff-0.5.1-py310hb3ec977_1.conda\",\"pypylibtiff-0.5.1-py310hd1a60f0_2.conda\",\"pypylibtiff-0.5.1-py311h06f0ffc_0.conda\",\"pypylibtiff-0.5.1-py311h06f0ffc_1.conda\",\"pypylibtiff-0.5.1-py311h0aec23f_2.conda\",\"pypylibtiff-0.5.1-py38h3526f09_2.conda\",\"pypylibtiff-0.5.1-py38h681259d_0.conda\",\"pypylibtiff-0.5.1-py38h681259d_1.conda\",\"pypylibtiff-0.5.1-py38h6b70365_0.conda\",\"pypylibtiff-0.5.1-py38h6b70365_1.conda\",\"pypylibtiff-0.5.1-py38h870037d_2.conda\",\"pypylibtiff-0.5.1-py39h4ab161a_0.conda\",\"pypylibtiff-0.5.1-py39h4ab161a_1.conda\",\"pypylibtiff-0.5.1-py39h7d84cf5_2.conda\",\"pypylibtiff-0.5.1-py39hbb31e23_0.conda\",\"pypylibtiff-0.5.1-py39hbb31e23_1.conda\",\"pypylibtiff-0.5.1-py39hd15eded_2.conda\",\"pyscal-3.0.0.dev.0-py310h5a539fb_0.conda\",\"pyscal-3.0.0.dev.0-py311hcb41070_0.conda\",\"pyscal-3.0.0.dev.0-py38h05e1bfb_0.conda\",\"pyscal-3.0.0.dev.0-py38h507a481_0.conda\",\"pyscal-3.0.0.dev.0-py39h0354152_0.conda\",\"pyscal-3.0.0.dev.0-py39hcf8a7be_0.conda\",\"pyscf-2.0.1-py39h028202b_0.tar.bz2\",\"pyside6-6.8.0-py310hfd10a26_0.conda\",\"pyside6-6.8.0-py311h9053184_0.conda\",\"pyside6-6.8.0-py312h91f0f75_0.conda\",\"pyside6-6.8.0-py313h5f61773_0.conda\",\"pyside6-6.8.0-py39h0383914_0.conda\",\"pytango-9.4.0rc1-py310h150de76_0.tar.bz2\",\"pytango-9.4.0rc1-py311h1085b10_0.tar.bz2\",\"pytango-9.4.0rc1-py38hb9d02da_0.tar.bz2\",\"pytango-9.4.0rc1-py39hf983217_0.tar.bz2\",\"pytest-6.0.0rc1-py36h9f0ad1d_0.tar.bz2\",\"pytest-6.0.0rc1-py36h9f0ad1d_1.tar.bz2\",\"pytest-6.0.0rc1-py36hc560c46_0.tar.bz2\",\"pytest-6.0.0rc1-py36hc560c46_1.tar.bz2\",\"pytest-6.0.0rc1-py37hc8dfbb8_0.tar.bz2\",\"pytest-6.0.0rc1-py37hc8dfbb8_1.tar.bz2\",\"pytest-6.0.0rc1-py38h32f6830_0.tar.bz2\",\"pytest-6.0.0rc1-py38h32f6830_1.tar.bz2\",\"pytest-executable-0.4.0-py38_1.tar.bz2\",\"pytest-jupyter-0.6.0-py311ha770c72_0.conda\",\"pytest-jupyter-client-0.6.0-py311ha770c72_0.conda\",\"pytest-jupyter-server-0.6.0-py311ha770c72_0.conda\",\"pytest-regressions-1.0.1-0.tar.bz2\",\"python-3.10.0-h543edf9_0_cpython.tar.bz2\",\"python-3.10.0-h62f1059_0_cpython.tar.bz2\",\"python-3.12.0rc3-rc3_hab00c5b_1_cpython.conda\",\"python-3.13.0rc1-h3b4618f_0_cp313t.conda\",\"python-3.13.0rc1-h3b4618f_1_cp313t.conda\",\"python-3.13.0rc1-h3b4618f_2_cp313t.conda\",\"python-3.13.0rc1-he2a0704_100_cp313.conda\",\"python-3.13.0rc1-he2a0704_101_cp313.conda\",\"python-3.13.0rc1-he2a0704_102_cp313.conda\",\"python-3.13.0rc2-h6355ac2_0_cp313t.conda\",\"python-3.13.0rc2-h6355ac2_1_cp313t.conda\",\"python-3.13.0rc2-h6355ac2_2_cp313t.conda\",\"python-3.13.0rc2-h6355ac2_3_cp313t.conda\",\"python-3.13.0rc2-h9ebbce0_100_cp313.conda\",\"python-3.13.0rc2-h9ebbce0_101_cp313.conda\",\"python-3.13.0rc2-h9ebbce0_102_cp313.conda\",\"python-3.13.0rc2-h9ebbce0_103_cp313.conda\",\"python-3.13.0rc3-h6355ac2_0_cp313t.conda\",\"python-3.13.0rc3-h9ebbce0_100_cp313.conda\",\"python-3.5.2-3.tar.bz2\",\"python-3.9.0-h852b56e_0_cpython.tar.bz2\",\"python-damask-3.0.0a4-py36h9d9a324_5.tar.bz2\",\"python-damask-3.0.0a4-py36h9d9a324_6.tar.bz2\",\"python-damask-3.0.0a4-py36hbab832a_3.tar.bz2\",\"python-damask-3.0.0a4-py36hbab832a_4.tar.bz2\",\"python-damask-3.0.0a4-py37h1473733_3.tar.bz2\",\"python-damask-3.0.0a4-py37h1473733_4.tar.bz2\",\"python-damask-3.0.0a4-py37h5d129a2_5.tar.bz2\",\"python-damask-3.0.0a4-py37h5d129a2_6.tar.bz2\",\"python-damask-3.0.0a4-py37h89c1867_0.tar.bz2\",\"python-damask-3.0.0a4-py37h89c1867_15.tar.bz2\",\"python-damask-3.0.0a4-py37h89c1867_7.tar.bz2\",\"python-damask-3.0.0a4-py37h89c1867_8.tar.bz2\",\"python-damask-3.0.0a4-py38h578d9bd_0.tar.bz2\",\"python-damask-3.0.0a4-py38h578d9bd_15.tar.bz2\",\"python-damask-3.0.0a4-py38h578d9bd_7.tar.bz2\",\"python-damask-3.0.0a4-py38h578d9bd_8.tar.bz2\",\"python-damask-3.0.0a4-py38h906d367_5.tar.bz2\",\"python-damask-3.0.0a4-py38h906d367_6.tar.bz2\",\"python-damask-3.0.0a4-py38hb17e664_3.tar.bz2\",\"python-damask-3.0.0a4-py38hb17e664_4.tar.bz2\",\"python-damask-3.0.0a4-py39he497231_5.tar.bz2\",\"python-damask-3.0.0a4-py39he497231_6.tar.bz2\",\"python-damask-3.0.0a4-py39hed295f7_3.tar.bz2\",\"python-damask-3.0.0a4-py39hed295f7_4.tar.bz2\",\"python-damask-3.0.0a4-py39hf3d152e_0.tar.bz2\",\"python-damask-3.0.0a4-py39hf3d152e_15.tar.bz2\",\"python-damask-3.0.0a4-py39hf3d152e_7.tar.bz2\",\"python-damask-3.0.0a4-py39hf3d152e_8.tar.bz2\",\"python-eccodes-2.12.3-py27h557d5f0_1003.tar.bz2\",\"python-eccodes-2.12.3-py27hcac6f08_1001.tar.bz2\",\"python-eccodes-2.12.3-py27hff862ad_1002.tar.bz2\",\"python-eccodes-2.12.3-py36h557d5f0_1003.tar.bz2\",\"python-eccodes-2.12.3-py36hcac6f08_1001.tar.bz2\",\"python-eccodes-2.12.3-py36hff862ad_1002.tar.bz2\",\"python-eccodes-2.12.3-py37h557d5f0_1003.tar.bz2\",\"python-eccodes-2.12.3-py37hcac6f08_1001.tar.bz2\",\"python-eccodes-2.12.3-py37hff862ad_1002.tar.bz2\",\"python-eccodes-2020.01.0-py36hc1659b7_0.tar.bz2\",\"python-eccodes-2020.01.0-py36hc1659b7_1.tar.bz2\",\"python-eccodes-2020.01.0-py37hc1659b7_0.tar.bz2\",\"python-eccodes-2020.01.0-py37hc1659b7_1.tar.bz2\",\"python-eccodes-2020.01.0-py38hc1659b7_0.tar.bz2\",\"python-eccodes-2020.01.0-py38hc1659b7_1.tar.bz2\",\"python-eccodes-2020.03.0-py36h785e9b2_1.tar.bz2\",\"python-eccodes-2020.03.0-py36h785e9b2_2.tar.bz2\",\"python-eccodes-2020.03.0-py36hc1659b7_0.tar.bz2\",\"python-eccodes-2020.03.0-py36hda16e5c_2.tar.bz2\",\"python-eccodes-2020.03.0-py37h03ebfcd_1.tar.bz2\",\"python-eccodes-2020.03.0-py37h03ebfcd_2.tar.bz2\",\"python-eccodes-2020.03.0-py37hc1659b7_0.tar.bz2\",\"python-eccodes-2020.03.0-py38h8790de6_1.tar.bz2\",\"python-eccodes-2020.03.0-py38h8790de6_2.tar.bz2\",\"python-eccodes-2020.03.0-py38hc1659b7_0.tar.bz2\",\"python-eccodes-2020.04.0-py36h785e9b2_0.tar.bz2\",\"python-eccodes-2020.04.0-py36hda16e5c_0.tar.bz2\",\"python-eccodes-2020.04.0-py37h03ebfcd_0.tar.bz2\",\"python-eccodes-2020.04.0-py38h8790de6_0.tar.bz2\",\"python-eccodes-2020.06.0-py36h68bb277_1.tar.bz2\",\"python-eccodes-2020.06.0-py36h785e9b2_0.tar.bz2\",\"python-eccodes-2020.06.0-py36hda16e5c_0.tar.bz2\",\"python-eccodes-2020.06.0-py36hda16e5c_1.tar.bz2\",\"python-eccodes-2020.06.0-py37h03ebfcd_0.tar.bz2\",\"python-eccodes-2020.06.0-py37h161383b_1.tar.bz2\",\"python-eccodes-2020.06.0-py38h8790de6_0.tar.bz2\",\"python-eccodes-2020.06.0-py38hab2c0dc_1.tar.bz2\",\"python-eccodes-2020.06.0-py39h1dff97c_1.tar.bz2\",\"python-eccodes-2020.10.0-py36h68bb277_0.tar.bz2\",\"python-eccodes-2020.10.0-py36hda16e5c_0.tar.bz2\",\"python-eccodes-2020.10.0-py37h161383b_0.tar.bz2\",\"python-eccodes-2020.10.0-py38hab2c0dc_0.tar.bz2\",\"python-eccodes-2020.10.0-py39h1dff97c_0.tar.bz2\",\"python-eccodes-2020.10.1-py36h92226af_0.tar.bz2\",\"python-eccodes-2020.10.1-py36h996d859_0.tar.bz2\",\"python-eccodes-2020.10.1-py36ha112f06_0.tar.bz2\",\"python-eccodes-2020.10.1-py36he4b7d10_0.tar.bz2\",\"python-eccodes-2020.10.1-py37h902c9e0_0.tar.bz2\",\"python-eccodes-2020.10.1-py37ha21ca33_0.tar.bz2\",\"python-eccodes-2020.10.1-py37ha757849_0.tar.bz2\",\"python-eccodes-2020.10.1-py38h0b5ebd8_0.tar.bz2\",\"python-eccodes-2020.10.1-py38h5c078b8_0.tar.bz2\",\"python-eccodes-2020.10.1-py39h16ac069_0.tar.bz2\",\"python-eccodes-2020.10.1-py39hce5d2b2_0.tar.bz2\",\"python-eccodes-2021.01.0-py36h92226af_0.tar.bz2\",\"python-eccodes-2021.01.0-py36he4b7d10_0.tar.bz2\",\"python-eccodes-2021.01.0-py37h902c9e0_0.tar.bz2\",\"python-eccodes-2021.01.0-py37ha757849_0.tar.bz2\",\"python-eccodes-2021.01.0-py38h5c078b8_0.tar.bz2\",\"python-eccodes-2021.01.0-py39hce5d2b2_0.tar.bz2\",\"python-eccodes-2021.03.0-py310h96516ba_2.tar.bz2\",\"python-eccodes-2021.03.0-py36h4d9540e_0.tar.bz2\",\"python-eccodes-2021.03.0-py36h4d9540e_1.tar.bz2\",\"python-eccodes-2021.03.0-py36he4b7d10_0.tar.bz2\",\"python-eccodes-2021.03.0-py36he4b7d10_1.tar.bz2\",\"python-eccodes-2021.03.0-py37h6f94858_0.tar.bz2\",\"python-eccodes-2021.03.0-py37h6f94858_1.tar.bz2\",\"python-eccodes-2021.03.0-py37ha757849_0.tar.bz2\",\"python-eccodes-2021.03.0-py37ha757849_1.tar.bz2\",\"python-eccodes-2021.03.0-py37ha757849_2.tar.bz2\",\"python-eccodes-2021.03.0-py37hb1e94ed_1.tar.bz2\",\"python-eccodes-2021.03.0-py37hb1e94ed_2.tar.bz2\",\"python-eccodes-2021.03.0-py38h6c62de6_1.tar.bz2\",\"python-eccodes-2021.03.0-py38h6c62de6_2.tar.bz2\",\"python-eccodes-2021.03.0-py38hb5d20a5_0.tar.bz2\",\"python-eccodes-2021.03.0-py38hb5d20a5_1.tar.bz2\",\"python-eccodes-2021.03.0-py39hce5d2b2_0.tar.bz2\",\"python-eccodes-2021.03.0-py39hce5d2b2_1.tar.bz2\",\"python-eccodes-2021.03.0-py39hce5d2b2_2.tar.bz2\",\"python-eccodes-2021.05.1-py310h96516ba_0.tar.bz2\",\"python-eccodes-2021.05.1-py37ha757849_0.tar.bz2\",\"python-eccodes-2021.05.1-py37hb1e94ed_0.tar.bz2\",\"python-eccodes-2021.05.1-py38h6c62de6_0.tar.bz2\",\"python-eccodes-2021.05.1-py39hce5d2b2_0.tar.bz2\",\"python-htcondor-8_9_7-py36hcba6fb6_0.tar.bz2\",\"python-htcondor-8_9_7-py36hcba6fb6_1.tar.bz2\",\"python-htcondor-8_9_7-py37hd112372_0.tar.bz2\",\"python-htcondor-8_9_7-py37hd112372_1.tar.bz2\",\"python-htcondor-8_9_7-py38h8019cc0_0.tar.bz2\",\"python-htcondor-8_9_7-py38h8019cc0_1.tar.bz2\",\"python-ldas-tools-framecpp-2.6.14-py312h7a8762f_4.conda\",\"python-ldas-tools-framecpp-2.6.14-py312hed4d635_3.conda\",\"python-ldas-tools-framecpp-3.0.0-py312h62adb05_3.conda\",\"python-ldas-tools-framecpp-3.0.0-py312h7a8762f_5.conda\",\"python-ldas-tools-framecpp-3.0.0-py312hed4d635_4.conda\",\"python-libarchive-c-5.0-py310hff52083_0.conda\",\"python-libarchive-c-5.0-py311h38be061_0.conda\",\"python-libarchive-c-5.0-py38h373033e_0.conda\",\"python-libarchive-c-5.0-py38h578d9bd_0.conda\",\"python-libarchive-c-5.0-py39h4162558_0.conda\",\"pytorch-1.10.2-cpu_py37h76afcab_0.tar.bz2\",\"pytorch-1.10.2-cpu_py38hb2150b6_0.tar.bz2\",\"pytorch-1.10.2-cpu_py39h5e9ed0b_0.tar.bz2\",\"pytorch-1.10.2-cuda102py37hc804c4d_0.tar.bz2\",\"pytorch-1.10.2-cuda102py38h9fb240c_0.tar.bz2\",\"pytorch-1.10.2-cuda102py39hfe0cb5b_0.tar.bz2\",\"pytorch-1.10.2-cuda110py37h4121e64_0.tar.bz2\",\"pytorch-1.10.2-cuda110py38hf0a79ac_0.tar.bz2\",\"pytorch-1.10.2-cuda110py39he47eb21_0.tar.bz2\",\"pytorch-1.10.2-cuda111py37hc0ce48b_0.tar.bz2\",\"pytorch-1.10.2-cuda111py38hc64aeea_0.tar.bz2\",\"pytorch-1.10.2-cuda111py39h930882a_0.tar.bz2\",\"pytorch-1.10.2-cuda112py37hc1ee5ce_0.tar.bz2\",\"pytorch-1.10.2-cuda112py38h6425f36_0.tar.bz2\",\"pytorch-1.10.2-cuda112py39h4de5995_0.tar.bz2\",\"pytype-2020.10.8-py36h831f99a_0.tar.bz2\",\"pytype-2020.10.8-py36h831f99a_1.tar.bz2\",\"pytype-2020.10.8-py37h3340039_0.tar.bz2\",\"pytype-2020.10.8-py37h3340039_1.tar.bz2\",\"pytype-2020.10.8-py37hcd2ae1e_2.tar.bz2\",\"pytype-2020.10.8-py38h709712a_2.tar.bz2\",\"pytype-2020.10.8-py38h950e882_0.tar.bz2\",\"pytype-2020.10.8-py38h950e882_1.tar.bz2\",\"pytype-2020.4.22-py36h831f99a_0.tar.bz2\",\"pytype-2020.4.22-py37h3340039_0.tar.bz2\",\"pytype-2020.5.13-py36h831f99a_0.tar.bz2\",\"pytype-2020.5.13-py37h3340039_0.tar.bz2\",\"pytype-2020.5.7-py36h831f99a_0.tar.bz2\",\"pytype-2020.5.7-py37h3340039_0.tar.bz2\",\"pytype-2020.6.1-py36h831f99a_0.tar.bz2\",\"pytype-2020.6.1-py37h3340039_0.tar.bz2\",\"pytype-2020.6.26-py36h831f99a_0.tar.bz2\",\"pytype-2020.6.26-py37h3340039_0.tar.bz2\",\"pytype-2020.7.14-py36h831f99a_0.tar.bz2\",\"pytype-2020.7.14-py37h3340039_0.tar.bz2\",\"pytype-2020.7.20-py36h831f99a_0.tar.bz2\",\"pytype-2020.7.20-py37h3340039_0.tar.bz2\",\"pytype-2020.7.20-py38h950e882_0.tar.bz2\",\"pytype-2020.7.24-py36h831f99a_0.tar.bz2\",\"pytype-2020.7.24-py37h3340039_0.tar.bz2\",\"pytype-2020.7.24-py38h950e882_0.tar.bz2\",\"pytype-2020.7.30-py36h831f99a_0.tar.bz2\",\"pytype-2020.7.30-py37h3340039_0.tar.bz2\",\"pytype-2020.7.30-py38h950e882_0.tar.bz2\",\"pytype-2020.8.10-py36h831f99a_0.tar.bz2\",\"pytype-2020.8.10-py37h3340039_0.tar.bz2\",\"pytype-2020.8.10-py38h950e882_0.tar.bz2\",\"pytype-2020.8.17-py36h831f99a_0.tar.bz2\",\"pytype-2020.8.17-py37h3340039_0.tar.bz2\",\"pytype-2020.8.17-py38h950e882_0.tar.bz2\",\"pytype-2020.9.14-py36h831f99a_0.tar.bz2\",\"pytype-2020.9.14-py37h3340039_0.tar.bz2\",\"pytype-2020.9.14-py38h950e882_0.tar.bz2\",\"pytype-2020.9.16-py36h831f99a_0.tar.bz2\",\"pytype-2020.9.16-py37h3340039_0.tar.bz2\",\"pytype-2020.9.16-py38h950e882_0.tar.bz2\",\"pytype-2020.9.24-py36h831f99a_0.tar.bz2\",\"pytype-2020.9.24-py37h3340039_0.tar.bz2\",\"pytype-2020.9.24-py38h950e882_0.tar.bz2\",\"pytype-2020.9.29-py36h831f99a_0.tar.bz2\",\"pytype-2020.9.29-py37h3340039_0.tar.bz2\",\"pytype-2020.9.29-py38h950e882_0.tar.bz2\",\"pytype-2021.11.12-py37hcd2ae1e_0.tar.bz2\",\"pytype-2021.11.12-py38h709712a_0.tar.bz2\",\"pytype-2021.11.12-py39he80948d_0.tar.bz2\",\"pytype-2021.12.08-py37hcd2ae1e_0.tar.bz2\",\"pytype-2021.12.08-py38h709712a_0.tar.bz2\",\"pytype-2021.12.08-py39he80948d_0.tar.bz2\",\"pytype-2021.12.15-py37hcd2ae1e_0.tar.bz2\",\"pytype-2021.12.15-py38h709712a_0.tar.bz2\",\"pytype-2021.12.15-py39he80948d_0.tar.bz2\",\"pytype-2022.01.05-py37hcd2ae1e_0.tar.bz2\",\"pytype-2022.01.05-py38h709712a_0.tar.bz2\",\"pytype-2022.01.05-py39he80948d_0.tar.bz2\",\"pytype-2022.01.07-py37hcd2ae1e_0.tar.bz2\",\"pytype-2022.01.07-py38h709712a_0.tar.bz2\",\"pytype-2022.01.07-py39he80948d_0.tar.bz2\",\"pytype-2022.01.13-py37hcd2ae1e_0.tar.bz2\",\"pytype-2022.01.13-py38h709712a_0.tar.bz2\",\"pytype-2022.01.13-py39he80948d_0.tar.bz2\",\"pytype-2022.01.31-py37hcd2ae1e_0.tar.bz2\",\"pytype-2022.01.31-py38h709712a_0.tar.bz2\",\"pytype-2022.01.31-py39he80948d_0.tar.bz2\",\"pytype-2022.02.08-py37hcd2ae1e_0.tar.bz2\",\"pytype-2022.02.08-py37hcd2ae1e_1.tar.bz2\",\"pytype-2022.02.08-py38h709712a_0.tar.bz2\",\"pytype-2022.02.08-py38h709712a_1.tar.bz2\",\"pytype-2022.02.08-py39he80948d_0.tar.bz2\",\"pytype-2022.02.08-py39he80948d_1.tar.bz2\",\"pytype-2022.02.17-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.02.17-py38hfa26641_0.tar.bz2\",\"pytype-2022.02.17-py39h5a03fae_0.tar.bz2\",\"pytype-2022.02.23-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.02.23-py38hfa26641_0.tar.bz2\",\"pytype-2022.02.23-py39h5a03fae_0.tar.bz2\",\"pytype-2022.03.08-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.03.08-py38hfa26641_0.tar.bz2\",\"pytype-2022.03.08-py39h5a03fae_0.tar.bz2\",\"pytype-2022.03.21-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.03.21-py38hfa26641_0.tar.bz2\",\"pytype-2022.03.21-py39h5a03fae_0.tar.bz2\",\"pytype-2022.03.29-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.03.29-py38hfa26641_0.tar.bz2\",\"pytype-2022.03.29-py39h5a03fae_0.tar.bz2\",\"pytype-2022.04.06-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.04.06-py38hfa26641_0.tar.bz2\",\"pytype-2022.04.06-py39h5a03fae_0.tar.bz2\",\"pytype-2022.04.15-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.04.15-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.04.15-py38hfa26641_0.tar.bz2\",\"pytype-2022.04.15-py39h5a03fae_0.tar.bz2\",\"pytype-2022.04.22-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.04.22-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.04.22-py38hfa26641_0.tar.bz2\",\"pytype-2022.04.22-py39h5a03fae_0.tar.bz2\",\"pytype-2022.04.26-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.04.26-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.04.26-py38hfa26641_0.tar.bz2\",\"pytype-2022.04.26-py39h5a03fae_0.tar.bz2\",\"pytype-2022.05.05-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.05.05-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.05.05-py38hfa26641_0.tar.bz2\",\"pytype-2022.05.05-py39h5a03fae_0.tar.bz2\",\"pytype-2022.05.10-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.05.10-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.05.10-py38hfa26641_0.tar.bz2\",\"pytype-2022.05.10-py39h5a03fae_0.tar.bz2\",\"pytype-2022.05.19-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.05.19-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.05.19-py38hfa26641_0.tar.bz2\",\"pytype-2022.05.19-py39h5a03fae_0.tar.bz2\",\"pytype-2022.06.06-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.06.06-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.06.06-py38hfa26641_0.tar.bz2\",\"pytype-2022.06.06-py39h5a03fae_0.tar.bz2\",\"pytype-2022.06.14-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.06.14-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.06.14-py38hfa26641_0.tar.bz2\",\"pytype-2022.06.14-py39h5a03fae_0.tar.bz2\",\"pytype-2022.06.23-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.06.23-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.06.23-py38hfa26641_0.tar.bz2\",\"pytype-2022.06.23-py39h5a03fae_0.tar.bz2\",\"pytype-2022.06.30-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.06.30-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.06.30-py38hfa26641_0.tar.bz2\",\"pytype-2022.06.30-py39h5a03fae_0.tar.bz2\",\"pytype-2022.07.18-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.07.18-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.07.18-py38hfa26641_0.tar.bz2\",\"pytype-2022.07.18-py39h5a03fae_0.tar.bz2\",\"pytype-2022.07.26-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.07.26-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.07.26-py38hfa26641_0.tar.bz2\",\"pytype-2022.07.26-py39h5a03fae_0.tar.bz2\",\"pytype-2022.08.03-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.08.03-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.08.03-py38hfa26641_0.tar.bz2\",\"pytype-2022.08.03-py39h5a03fae_0.tar.bz2\",\"pytype-2022.08.17-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.08.17-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.08.17-py38hfa26641_0.tar.bz2\",\"pytype-2022.08.17-py39h5a03fae_0.tar.bz2\",\"pytype-2022.08.23-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.08.23-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.08.23-py38hfa26641_0.tar.bz2\",\"pytype-2022.08.23-py39h5a03fae_0.tar.bz2\",\"pytype-2022.08.30-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.08.30-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.08.30-py38hfa26641_0.tar.bz2\",\"pytype-2022.08.30-py39h5a03fae_0.tar.bz2\",\"pytype-2022.09.08-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.09.08-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.09.08-py38hfa26641_0.tar.bz2\",\"pytype-2022.09.08-py39h5a03fae_0.tar.bz2\",\"pytype-2022.09.19-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.09.19-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.09.19-py38hfa26641_0.tar.bz2\",\"pytype-2022.09.19-py39h5a03fae_0.tar.bz2\",\"pytype-2022.09.27-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.09.27-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.09.27-py38hfa26641_0.tar.bz2\",\"pytype-2022.09.27-py39h5a03fae_0.tar.bz2\",\"pytype-2022.10.13-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.10.13-py37hd23a5d3_0.tar.bz2\",\"pytype-2022.10.13-py38hfa26641_0.tar.bz2\",\"pytype-2022.10.13-py39h5a03fae_0.tar.bz2\",\"pytype-2022.10.26-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.10.26-py38hfa26641_0.tar.bz2\",\"pytype-2022.10.26-py39h5a03fae_0.tar.bz2\",\"pytype-2022.11.10-py310hd8f1fbe_0.tar.bz2\",\"pytype-2022.11.10-py38hfa26641_0.tar.bz2\",\"pytype-2022.11.10-py39h5a03fae_0.tar.bz2\",\"pytype-2022.11.18-py310hd8f1fbe_0.conda\",\"pytype-2022.11.18-py38hfa26641_0.conda\",\"pytype-2022.11.18-py39h5a03fae_0.conda\",\"pytype-2022.11.29-py310hd8f1fbe_0.conda\",\"pytype-2022.11.29-py38hfa26641_0.conda\",\"pytype-2022.11.29-py39h5a03fae_0.conda\",\"pytype-2022.12.09-py310heca2aa9_0.conda\",\"pytype-2022.12.09-py38h8dc9893_0.conda\",\"pytype-2022.12.09-py39h227be39_0.conda\",\"pytype-2022.12.15-py310heca2aa9_0.conda\",\"pytype-2022.12.15-py38h8dc9893_0.conda\",\"pytype-2022.12.15-py39h227be39_0.conda\",\"pytype-2023.01.10-py310heca2aa9_0.conda\",\"pytype-2023.01.10-py38h8dc9893_0.conda\",\"pytype-2023.01.10-py39h227be39_0.conda\",\"pytype-2023.01.17-py310heca2aa9_0.conda\",\"pytype-2023.01.17-py38h8dc9893_0.conda\",\"pytype-2023.01.17-py39h227be39_0.conda\",\"pytype-2023.01.31-py310heca2aa9_0.conda\",\"pytype-2023.01.31-py310heca2aa9_1.conda\",\"pytype-2023.01.31-py310heca2aa9_2.conda\",\"pytype-2023.01.31-py38h8dc9893_0.conda\",\"pytype-2023.01.31-py38h8dc9893_1.conda\",\"pytype-2023.01.31-py38h8dc9893_2.conda\",\"pytype-2023.01.31-py39h227be39_0.conda\",\"pytype-2023.01.31-py39h227be39_1.conda\",\"pytype-2023.01.31-py39h227be39_2.conda\",\"pytype-2023.02.14-py310heca2aa9_0.conda\",\"pytype-2023.02.14-py38h8dc9893_0.conda\",\"pytype-2023.02.14-py39h227be39_0.conda\",\"pytype-2023.02.17-py310heca2aa9_0.conda\",\"pytype-2023.02.17-py38h8dc9893_0.conda\",\"pytype-2023.02.17-py39h227be39_0.conda\",\"pyxdameraulevenshtein-1.4.1-py27_0.tar.bz2\",\"pyxdameraulevenshtein-1.4.1-py34_0.tar.bz2\",\"pyxdameraulevenshtein-1.4.1-py35_0.tar.bz2\",\"pyxdameraulevenshtein-1.4.1-py36_0.tar.bz2\",\"quarto-1.1.145-ha770c72_0.tar.bz2\",\"quarto-1.2.335-ha770c72_0.conda\",\"quarto-1.2.335-ha770c72_1.conda\",\"quarto-1.2.335-ha770c72_2.conda\",\"quarto-1.2.475-ha770c72_0.conda\",\"quarto-1.3.340-ha770c72_0.conda\",\"quarto-1.3.353-ha770c72_0.conda\",\"quarto-1.3.361-ha770c72_0.conda\",\"quarto-1.3.427-ha770c72_0.conda\",\"quarto-1.3.427-ha770c72_1.conda\",\"quarto-1.3.433-ha770c72_0.conda\",\"r-ape-5.1-r3.4.1_0.tar.bz2\",\"r-assertive.datetimes-0.0_2-r341_1.tar.bz2\",\"rapidpy-2.5.2-py36_0.tar.bz2\",\"rasterio-1.4.0-py310hcaf924a_0.conda\",\"rasterio-1.4.0-py311h9a9eeb0_0.conda\",\"rasterio-1.4.0-py312heb92005_0.conda\",\"rasterio-1.4.0-py313h668ed37_0.conda\",\"rasterio-1.4.0-py39h44680f3_0.conda\",\"rattler-build-0.42.0-h2d22210_0.conda\",\"rattler-build-0.48.0-h60886be_0.conda\",\"rav1e-0.6.6-h8fae777_3.conda\",\"rdkit-Release_2017_09-py27_0.tar.bz2\",\"rdkit-Release_2017_09-py35_0.tar.bz2\",\"rdkit-Release_2017_09-py36_0.tar.bz2\",\"rdkit-Release_2017_09_3-py27_1.tar.bz2\",\"rdkit-Release_2017_09_3-py27_3.tar.bz2\",\"rdkit-Release_2017_09_3-py35_1.tar.bz2\",\"rdkit-Release_2017_09_3-py35_3.tar.bz2\",\"rdkit-Release_2017_09_3-py36_1.tar.bz2\",\"rdkit-Release_2017_09_3-py36_3.tar.bz2\",\"rdma-core-49.1-hd3aeb46_0.conda\",\"rdma-core-50.0-hd3aeb46_0.conda\",\"reaktoro-2.0.0rc19-py37h4131235_0.tar.bz2\",\"reaktoro-2.0.0rc19-py37hb6fd525_0.tar.bz2\",\"reaktoro-2.0.0rc19-py38had079c2_0.tar.bz2\",\"reaktoro-2.0.0rc19-py39h66d321d_0.tar.bz2\",\"reedsolo-2.0.10-py310h1fa729e_0.conda\",\"reedsolo-2.0.10-py311h2582759_0.conda\",\"reedsolo-2.0.10-py38h1de0b5d_0.conda\",\"reedsolo-2.0.10-py38h5c95235_0.conda\",\"reedsolo-2.0.10-py39h3d6e266_0.conda\",\"reedsolo-2.0.10-py39h72bdee0_0.conda\",\"reedsolo-2.0.5-py310h1fa729e_0.conda\",\"reedsolo-2.0.5-py311h2582759_0.conda\",\"reedsolo-2.0.5-py38h1de0b5d_0.conda\",\"reedsolo-2.0.5-py38h5c95235_0.conda\",\"reedsolo-2.0.5-py39h3d6e266_0.conda\",\"reedsolo-2.0.5-py39h72bdee0_0.conda\",\"richdem-2.3.0-py310hfb73927_0.tar.bz2\",\"richdem-2.3.0-py37h2cf5250_0.tar.bz2\",\"richdem-2.3.0-py38h8228012_0.tar.bz2\",\"richdem-2.3.0-py39hc5a795b_0.tar.bz2\",\"rmm-22.02.00-py37hcb1fb21_0.tar.bz2\",\"rmm-22.02.00-py38h81e7143_0.tar.bz2\",\"rmm-22.02.00-py39hbcfe0b2_0.tar.bz2\",\"root-6.20.4-py36h8d0b8b6_1.tar.bz2\",\"root-6.20.4-py36hd45db2d_0.tar.bz2\",\"root-6.20.4-py37h401d237_0.tar.bz2\",\"root-6.20.4-py37hafc88f3_1.tar.bz2\",\"root-6.20.4-py38h1d46b2d_0.tar.bz2\",\"root-6.20.4-py38h6464421_1.tar.bz2\",\"root-binaries-6.20.4-py36h8d0b8b6_1.tar.bz2\",\"root-binaries-6.20.4-py36hd45db2d_0.tar.bz2\",\"root-binaries-6.20.4-py37h401d237_0.tar.bz2\",\"root-binaries-6.20.4-py37hafc88f3_1.tar.bz2\",\"root-binaries-6.20.4-py38h1d46b2d_0.tar.bz2\",\"root-binaries-6.20.4-py38h6464421_1.tar.bz2\",\"root-dependencies-6.20.4-py36h8d0b8b6_1.tar.bz2\",\"root-dependencies-6.20.4-py36hd45db2d_0.tar.bz2\",\"root-dependencies-6.20.4-py37h401d237_0.tar.bz2\",\"root-dependencies-6.20.4-py37hafc88f3_1.tar.bz2\",\"root-dependencies-6.20.4-py38h1d46b2d_0.tar.bz2\",\"root-dependencies-6.20.4-py38h6464421_1.tar.bz2\",\"root_base-6.20.4-py36hbd25df7_1.tar.bz2\",\"root_base-6.20.4-py36hcb7ba74_0.tar.bz2\",\"root_base-6.20.4-py37h0cf4194_0.tar.bz2\",\"root_base-6.20.4-py37hc1609e4_1.tar.bz2\",\"root_base-6.20.4-py38h3af5561_0.tar.bz2\",\"root_base-6.20.4-py38hb4f2805_1.tar.bz2\",\"rpy2-3_6_3-py310r44h326c110_0.conda\",\"rpy2-3_6_3-py311r44h307a326_0.conda\",\"rpy2-3_6_3-py312r44h5afe730_0.conda\",\"rpy2-3_6_3-py313r44h67dc6d7_0.conda\",\"rpy2-3_6_4-py310r44h326c110_0.conda\",\"rpy2-3_6_4-py311r44h307a326_0.conda\",\"rpy2-3_6_4-py312r44h5afe730_0.conda\",\"rpy2-3_6_4-py313r44h67dc6d7_0.conda\",\"rubin-env-2.0.0-ha770c72_1.tar.bz2\",\"sagelib-9.3-py36h7756846_5.tar.bz2\",\"sagelib-9.3-py36h8e414c4_6.tar.bz2\",\"sagelib-9.3-py37h3ee2b4c_6.tar.bz2\",\"sagelib-9.3-py37haf2caa7_5.tar.bz2\",\"sagelib-9.3-py38h4bdcd7b_5.tar.bz2\",\"sagelib-9.3-py38h62570b6_6.tar.bz2\",\"sagelib-9.3-py39hc901c0d_6.tar.bz2\",\"sagelib-9.3-py39hf78bac0_5.tar.bz2\",\"sagemaker-code-editor-1.7.5dev0-h4085919_0.conda\",\"sagemaker-code-editor-1.8.0.dev0-h4085919_0.conda\",\"sagemaker-code-editor-1.8.0b1-h4085919_0.conda\",\"sagemaker-code-editor-1.8.0b2-h4085919_0.conda\",\"sagemaker-code-editor-1.8.0b3-h4085919_0.conda\",\"sagemaker-code-editor-1.8.0b4-h4085919_0.conda\",\"sagemaker-code-editor-1.8.0b4-hd6838e5_1.conda\",\"sagemaker-code-editor-1.8.0b5-hd6838e5_1.conda\",\"sagemaker-code-editor-1.8.0b6-hd6838e5_1.conda\",\"scikit-learn-0.24.2-py310hffb9edd_2.tar.bz2\",\"scikit-learn-1.0.rc2-py37h60cd5aa_1.tar.bz2\",\"scikit-learn-1.0.rc2-py37hf0f1638_1.tar.bz2\",\"scikit-learn-1.0.rc2-py38hacb3eff_1.tar.bz2\",\"scikit-learn-1.0.rc2-py39h7c5d8c9_1.tar.bz2\",\"scikit-learn-1.3.2-py310h1fdf081_0.conda\",\"scikit-learn-1.3.2-py311hc009520_0.conda\",\"scikit-learn-1.3.2-py312h394d371_0.conda\",\"scikit-learn-1.3.2-py38ha25d942_0.conda\",\"scikit-learn-1.3.2-py39ha22ef79_0.conda\",\"scikit_sundae-1.0.0rc2-py310h5980f16_1.conda\",\"scikit_sundae-1.0.0rc2-py310h5980f16_2.conda\",\"scikit_sundae-1.0.0rc2-py310hd4d4714_0.conda\",\"scikit_sundae-1.0.0rc2-py311h01c33a8_0.conda\",\"scikit_sundae-1.0.0rc2-py311h539523c_1.conda\",\"scikit_sundae-1.0.0rc2-py311h539523c_2.conda\",\"scikit_sundae-1.0.0rc2-py312h94dcc1d_1.conda\",\"scikit_sundae-1.0.0rc2-py312h94dcc1d_2.conda\",\"scikit_sundae-1.0.0rc2-py312hd5be67b_0.conda\",\"scikit_sundae-1.0.0rc2-py313he0fab92_2.conda\",\"scikit_sundae-1.0.0rc2-py39h1d0e7cc_0.conda\",\"scikit_sundae-1.0.0rc2-py39h71514f5_1.conda\",\"scikit_sundae-1.0.0rc2-py39h71514f5_2.conda\",\"scikit_sundae-1.0.0rc3-py310h5980f16_2.conda\",\"scikit_sundae-1.0.0rc3-py311h539523c_2.conda\",\"scikit_sundae-1.0.0rc3-py312h94dcc1d_2.conda\",\"scikit_sundae-1.0.0rc3-py313he0fab92_2.conda\",\"scikit_sundae-1.0.0rc3-py39h71514f5_2.conda\",\"scip-9.2.0-h445098e_0.conda\",\"scqubits-1.3.2-py39hcd82cac_1.tar.bz2\",\"setuptools-29.0.0-py35_0.tar.bz2\",\"setuptools-29.0.1-py35_0.tar.bz2\",\"setuptools-50.0.0-py36h9f0ad1d_0.tar.bz2\",\"setuptools-50.0.0-py36hc560c46_0.tar.bz2\",\"setuptools-50.0.0-py37hc8dfbb8_0.tar.bz2\",\"setuptools-50.0.0-py38h32f6830_0.tar.bz2\",\"setuptools-61.2.0-py38h373033e_1.tar.bz2\",\"setuptools-61.2.0-py39h4162558_1.tar.bz2\",\"sherpa-v2.2.16-h8953d3f_0.conda\",\"signac-dashboard-0.1.6-py36_0.tar.bz2\",\"signac-dashboard-0.1.6-py36_1000.tar.bz2\",\"signac-dashboard-0.1.6-py37_1000.tar.bz2\",\"simbody-3.7-h5f743cb_0.tar.bz2\",\"singularity-3.6.4-hf9e9d37_0.tar.bz2\",\"singularity-3.8.7-h690c42b_0.tar.bz2\",\"singularity-3.8.7-h8e8409e_0.tar.bz2\",\"singularityce-3.10.0-h55ae844_0.tar.bz2\",\"singularityce-3.10.0-h55ae844_1.tar.bz2\",\"singularityce-3.10.0-hed9aaa9_0.tar.bz2\",\"singularityce-3.10.0-hed9aaa9_1.tar.bz2\",\"singularityce-3.9.6-h690c42b_0.tar.bz2\",\"singularityce-3.9.6-h8e8409e_0.tar.bz2\",\"singularityce-3.9.7-h690c42b_0.tar.bz2\",\"singularityce-3.9.7-h8e8409e_0.tar.bz2\",\"singularityce-3.9.8-h690c42b_0.tar.bz2\",\"singularityce-3.9.8-h8e8409e_0.tar.bz2\",\"singularityce-3.9.9-h690c42b_0.tar.bz2\",\"singularityce-3.9.9-h690c42b_1.tar.bz2\",\"singularityce-3.9.9-h8e8409e_0.tar.bz2\",\"singularityce-3.9.9-h8e8409e_1.tar.bz2\",\"sisl-0.9.5-py27h29d635c_1002.tar.bz2\",\"sisl-0.9.5-py27h56689b2_1002.tar.bz2\",\"sisl-0.9.5-py27h90f2d25_1002.tar.bz2\",\"sisl-0.9.6-py27h29d635c_0.tar.bz2\",\"sisl-0.9.6-py27h56689b2_0.tar.bz2\",\"sisl-0.9.6-py27h90f2d25_0.tar.bz2\",\"sisl-0.9.6-py27he824dc1_1.tar.bz2\",\"sisl-0.9.7-py27he824dc1_0.tar.bz2\",\"sisl-0.9.8-py27he824dc1_0.tar.bz2\",\"smesh-8.3.0b0-1.tar.bz2\",\"snappy-1.2.0-hdb0a2a9_0.conda\",\"soplex-7.1.2-habd59de_0.conda\",\"spacy-transformers-1.3.0-py310hfb6f7a9_0.conda\",\"spacy-transformers-1.3.0-py311h92ebd52_0.conda\",\"spacy-transformers-1.3.0-py38h905acbe_0.conda\",\"spacy-transformers-1.3.0-py39hf86192f_0.conda\",\"spdlog-1.10.0-hf88bb37_1.tar.bz2\",\"spglib-1.11.1.2-py27h3010b51_0.tar.bz2\",\"spglib-1.11.1.2-py27h7eb728f_0.tar.bz2\",\"spglib-1.11.1.2-py36h3010b51_0.tar.bz2\",\"spglib-1.11.1.2-py36h7eb728f_0.tar.bz2\",\"spglib-1.11.1.2-py37h3010b51_0.tar.bz2\",\"spglib-1.11.1.2-py37h7eb728f_0.tar.bz2\",\"spheno-405-h66d597c_0.conda\",\"sphinxdft-2.6.1-h0dc8829_10.tar.bz2\",\"sphinxdft-2.6.1-h0dc8829_11.tar.bz2\",\"sphinxdft-2.6.1-h6ced99e_7.tar.bz2\",\"sphinxdft-2.6.1-h6ced99e_8.tar.bz2\",\"sphinxdft-2.6.1-h6ced99e_9.tar.bz2\",\"sphinxdft-2.6.1-h7b8f8e9_12.tar.bz2\",\"sphinxdft-3.0.3-h1bc63a5_3.tar.bz2\",\"srm-ifce-1.24.4-h08bb679_0.tar.bz2\",\"srm-ifce-1.24.4-h13806f4_1.tar.bz2\",\"stackvana-core-0.2022.22-py38h578d9bd_0.tar.bz2\",\"statuspage-0.3.3-0.tar.bz2\",\"statuspage-0.4.0-0.tar.bz2\",\"statuspage-0.4.1-0.tar.bz2\",\"statuspage-0.5.0-0.tar.bz2\",\"statuspage-0.5.1-0.tar.bz2\",\"svt-av1-1.1.0-h27087fc_0.tar.bz2\",\"tabmat-3.0.0-py37h40f5888_0.tar.bz2\",\"tabmat-3.0.0-py37he8f5f7f_0.tar.bz2\",\"tabmat-3.0.0-py38h43a58ef_0.tar.bz2\",\"tabmat-3.0.0-py39hde0f152_0.tar.bz2\",\"tabmat-3.0.1-py37h40f5888_0.tar.bz2\",\"tabmat-3.0.1-py37he8f5f7f_0.tar.bz2\",\"tabmat-3.0.1-py38h43a58ef_0.tar.bz2\",\"tabmat-3.0.1-py39hde0f152_0.tar.bz2\",\"tabmat-4.0.0.dev1-py310h7cbd5c2_0.conda\",\"tabmat-4.0.0.dev1-py310h7cbd5c2_1.conda\",\"tabmat-4.0.0.dev1-py311h320fe9a_0.conda\",\"tabmat-4.0.0.dev1-py311h320fe9a_1.conda\",\"tabmat-4.0.0.dev1-py38h01efb38_0.conda\",\"tabmat-4.0.0.dev1-py38h01efb38_1.conda\",\"tabmat-4.0.0.dev1-py38ha825488_0.conda\",\"tabmat-4.0.0.dev1-py38ha825488_1.conda\",\"tabmat-4.0.0.dev1-py39h40cae4c_0.conda\",\"tabmat-4.0.0.dev1-py39h40cae4c_1.conda\",\"tabmat-4.0.0.dev1-py39h5b8634a_0.conda\",\"tabmat-4.0.0.dev1-py39h5b8634a_1.conda\",\"tensorflow-2.15.0-cuda118py310h943c599_0.conda\",\"tensorflow-2.15.0-cuda118py310h943c599_1.conda\",\"tensorflow-2.15.0-cuda118py311hfabe020_0.conda\",\"tensorflow-2.15.0-cuda118py311hfabe020_1.conda\",\"tensorflow-2.15.0-cuda118py39h5387621_0.conda\",\"tensorflow-2.15.0-cuda118py39h5387621_1.conda\",\"tensorflow-2.15.0-cuda120py310h9360858_0.conda\",\"tensorflow-2.15.0-cuda120py310h9360858_1.conda\",\"tensorflow-2.15.0-cuda120py311h5cbd639_0.conda\",\"tensorflow-2.15.0-cuda120py311h5cbd639_1.conda\",\"tensorflow-2.15.0-cuda120py39hb94c71b_0.conda\",\"tensorflow-2.15.0-cuda120py39hb94c71b_1.conda\",\"tensorflow-base-2.15.0-cuda118py310h2943ed3_1.conda\",\"tensorflow-base-2.15.0-cuda118py310h2e5981e_0.conda\",\"tensorflow-base-2.15.0-cuda118py311h0476658_0.conda\",\"tensorflow-base-2.15.0-cuda118py311hd261b49_1.conda\",\"tensorflow-base-2.15.0-cuda118py39h7110e48_1.conda\",\"tensorflow-base-2.15.0-cuda118py39hbe86951_0.conda\",\"tensorflow-base-2.15.0-cuda120py310ha157117_0.conda\",\"tensorflow-base-2.15.0-cuda120py310heceb7ac_1.conda\",\"tensorflow-base-2.15.0-cuda120py311h2841c35_0.conda\",\"tensorflow-base-2.15.0-cuda120py311h43b5e44_1.conda\",\"tensorflow-base-2.15.0-cuda120py39h5d882d4_0.conda\",\"tensorflow-base-2.15.0-cuda120py39hf42b710_1.conda\",\"thrift-compiler-0.14.2-he6d91bd_0.tar.bz2\",\"thrift-cpp-0.14.2-ha770c72_0.tar.bz2\",\"ties-2.0.2-py310h0a54255_1.conda\",\"ties-2.0.2-py38h07e1bb6_1.conda\",\"ties-2.0.2-py39hf0d0a58_1.conda\",\"ties-20.10-py310h278f3c1_0.conda\",\"ties-20.10-py38h31356c5_0.conda\",\"ties-20.10-py39h0f8d45d_0.conda\",\"ties20-2.0.2-py310h0a54255_0.conda\",\"ties20-2.0.2-py38h07e1bb6_0.conda\",\"ties20-2.0.2-py39hf0d0a58_0.conda\",\"tiledb-2.11.3-h1e4a385_0.tar.bz2\",\"tiledb-2.11.3-h3f4058f_0.tar.bz2\",\"tiledb-2.12.0-h1e4a385_0.tar.bz2\",\"tiledb-2.12.0-h3f4058f_0.tar.bz2\",\"tiledb-2.16.0-h6041edc_1.conda\",\"tiledb-2.16.0-h84d19f0_1.conda\",\"tiledb-2.16.0-h9070ba5_0.conda\",\"tiledb-2.16.0-hb593ba4_0.conda\",\"tiledb-2.16.0-hd8571e3_0.conda\",\"tiledb-2.16.0-hf0b6e87_1.conda\",\"tiledb-2.26.3-he747b34_8.conda\",\"tiledb-2.27.2-he747b34_1.conda\",\"tiledb-py-0.15.4-py310hc95ac44_0.tar.bz2\",\"tiledb-py-0.15.4-py37h1b9e4e6_0.tar.bz2\",\"tiledb-py-0.15.4-py37h4031369_0.tar.bz2\",\"tiledb-py-0.15.4-py38h230855a_0.tar.bz2\",\"tiledb-py-0.15.4-py39hab92568_0.tar.bz2\",\"tiledb-py-0.25.0-py310h26c0c3e_0.conda\",\"tiledb-py-0.25.0-py311h9954022_0.conda\",\"tiledb-py-0.25.0-py38hba40bc0_0.conda\",\"tiledb-py-0.25.0-py39h6cb668e_0.conda\",\"tinyxml2-10.1.0-h3f2d84a_0.conda\",\"tinyxml2-10.1.0-h3f2d84a_1.conda\",\"tokenize-rt-2.0.1-py27_0.tar.bz2\",\"torchvision-0.11.3-cpu_py37hff16761_0.tar.bz2\",\"torchvision-0.11.3-cpu_py37hff16761_1.tar.bz2\",\"torchvision-0.11.3-cpu_py38hc2f561f_0.tar.bz2\",\"torchvision-0.11.3-cpu_py38hc2f561f_1.tar.bz2\",\"torchvision-0.11.3-cpu_py39h5f8393d_0.tar.bz2\",\"torchvision-0.11.3-cpu_py39h5f8393d_1.tar.bz2\",\"torchvision-0.11.3-cuda102py37h2175baf_0.tar.bz2\",\"torchvision-0.11.3-cuda102py37h2175baf_1.tar.bz2\",\"torchvision-0.11.3-cuda102py38hb2751a7_0.tar.bz2\",\"torchvision-0.11.3-cuda102py38hb2751a7_1.tar.bz2\",\"torchvision-0.11.3-cuda102py39hb6eee95_0.tar.bz2\",\"torchvision-0.11.3-cuda102py39hb6eee95_1.tar.bz2\",\"torchvision-0.11.3-cuda110py37h1841594_0.tar.bz2\",\"torchvision-0.11.3-cuda110py37h1841594_1.tar.bz2\",\"torchvision-0.11.3-cuda110py38h569664f_0.tar.bz2\",\"torchvision-0.11.3-cuda110py38h569664f_1.tar.bz2\",\"torchvision-0.11.3-cuda110py39h2d900a0_0.tar.bz2\",\"torchvision-0.11.3-cuda110py39h2d900a0_1.tar.bz2\",\"torchvision-0.11.3-cuda111py37hdbd1bee_0.tar.bz2\",\"torchvision-0.11.3-cuda111py37hdbd1bee_1.tar.bz2\",\"torchvision-0.11.3-cuda111py38h6947b77_0.tar.bz2\",\"torchvision-0.11.3-cuda111py38h6947b77_1.tar.bz2\",\"torchvision-0.11.3-cuda111py39h732779e_0.tar.bz2\",\"torchvision-0.11.3-cuda111py39h732779e_1.tar.bz2\",\"torchvision-0.11.3-cuda112py37hf793565_0.tar.bz2\",\"torchvision-0.11.3-cuda112py37hf793565_1.tar.bz2\",\"torchvision-0.11.3-cuda112py38h5133249_0.tar.bz2\",\"torchvision-0.11.3-cuda112py38h5133249_1.tar.bz2\",\"torchvision-0.11.3-cuda112py39h14c6492_0.tar.bz2\",\"torchvision-0.11.3-cuda112py39h14c6492_1.tar.bz2\",\"tsid-1.9.0-py310h8eaed0c_0.conda\",\"tsid-1.9.0-py311hd572313_0.conda\",\"tsid-1.9.0-py312hc5f9fb3_0.conda\",\"tsid-1.9.0-py313hf05b793_0.conda\",\"tsid-1.9.0-py314h341c59d_0.conda\",\"tsinfer-0.4.2-py310hf779ad0_0.conda\",\"tsinfer-0.4.2-py311h0372a8f_0.conda\",\"tsinfer-0.4.2-py312h4f23490_0.conda\",\"tsinfer-0.4.2-py313h29aa505_0.conda\",\"tvm-py-0.8.0-py310112h5728c26_1_cuda.tar.bz2\",\"tvm-py-0.8.0-py310112h5728c26_3_cuda.tar.bz2\",\"tvm-py-0.8.0-py310hb6a8e59_1_cpu.tar.bz2\",\"tvm-py-0.8.0-py310hb6a8e59_3_cpu.tar.bz2\",\"tvm-py-0.8.0-py37112he151f92_0_cuda.tar.bz2\",\"tvm-py-0.8.0-py37112he151f92_1_cuda.tar.bz2\",\"tvm-py-0.8.0-py37112he151f92_3_cuda.tar.bz2\",\"tvm-py-0.8.0-py37h1ad3ac4_0_cpu.tar.bz2\",\"tvm-py-0.8.0-py37h1ad3ac4_1_cpu.tar.bz2\",\"tvm-py-0.8.0-py37h1ad3ac4_3_cpu.tar.bz2\",\"tvm-py-0.8.0-py38112h072bbc7_0_cuda.tar.bz2\",\"tvm-py-0.8.0-py38112h072bbc7_1_cuda.tar.bz2\",\"tvm-py-0.8.0-py38112h072bbc7_3_cuda.tar.bz2\",\"tvm-py-0.8.0-py38h9757c8f_0_cpu.tar.bz2\",\"tvm-py-0.8.0-py38h9757c8f_1_cpu.tar.bz2\",\"tvm-py-0.8.0-py38h9757c8f_3_cpu.tar.bz2\",\"tvm-py-0.8.0-py39112h75aa85b_0_cuda.tar.bz2\",\"tvm-py-0.8.0-py39112h75aa85b_1_cuda.tar.bz2\",\"tvm-py-0.8.0-py39112h75aa85b_3_cuda.tar.bz2\",\"tvm-py-0.8.0-py39h9be6771_0_cpu.tar.bz2\",\"tvm-py-0.8.0-py39h9be6771_1_cpu.tar.bz2\",\"tvm-py-0.8.0-py39h9be6771_3_cpu.tar.bz2\",\"ucx-1.14.1-h64cca9d_3.conda\",\"uwsift-1.2.0-py36h5fab9bb_0.tar.bz2\",\"vaex-core-0.4.0-py27_0.tar.bz2\",\"verilator-4.034-h6239696_1.tar.bz2\",\"vigra-1.11.0-np110py27_2.tar.bz2\",\"vigra-1.11.0-np110py27_3.tar.bz2\",\"vigra-1.11.0-np110py27_4.tar.bz2\",\"vigra-1.11.0-np110py34_1.tar.bz2\",\"vigra-1.11.0-np110py34_2.tar.bz2\",\"vigra-1.11.0-np110py34_3.tar.bz2\",\"vigra-1.11.0-np110py34_4.tar.bz2\",\"vigra-1.11.0-np110py35_1.tar.bz2\",\"vigra-1.11.0-np110py35_2.tar.bz2\",\"vigra-1.11.0-np110py35_3.tar.bz2\",\"vigra-1.11.1-py310hb5305c7_1030.tar.bz2\",\"vigra-1.11.1-py37h90436ee_1030.tar.bz2\",\"vigra-1.11.1-py37hd967b22_1030.tar.bz2\",\"vigra-1.11.1-py38hadd2de3_1030.tar.bz2\",\"vigra-1.11.1-py39h21e563c_1030.tar.bz2\",\"xbitinfo-python-0.0.4.dev1-py311ha770c72_0.conda\",\"xeus-0.24.2-h4d8c418_0.tar.bz2\",\"xeus-0.24.2-h841dea4_0.tar.bz2\",\"xeus-1.0.2-h7d0c39e_0.tar.bz2\",\"xeus-3.1.0-h06414e2_0.conda\",\"xeus-cling-0.14.0-he0ac6c6_0.tar.bz2\",\"xeus-sql-0.0.8-h118ccdd_0.tar.bz2\",\"xeus-zmq-1.0.0-h70bab47_0.tar.bz2\",\"xeus-zmq-1.0.2-h0541b36_0.conda\",\"xeus_octave-0.0.1-h2c45cf3_0.tar.bz2\",\"xeus_octave-0.0.2-h2c45cf3_0.tar.bz2\",\"xeus_octave-0.0.2-h85551f9_1.tar.bz2\",\"xonsh-0.9.19-py36h9f0ad1d_0.tar.bz2\",\"xonsh-0.9.19-py36hc560c46_0.tar.bz2\",\"xonsh-0.9.19-py37hc8dfbb8_0.tar.bz2\",\"xonsh-0.9.19-py38h32f6830_0.tar.bz2\",\"xopen-2.0.0-py310hff52083_0.conda\",\"xopen-2.0.0-py311h38be061_0.conda\",\"xopen-2.0.0-py312h7900ff3_0.conda\",\"xopen-2.0.0-py38h578d9bd_0.conda\",\"xopen-2.0.0-py39h4162558_0.conda\",\"xopen-2.0.0-py39hf3d152e_0.conda\",\"xsimd-7.5.1-h4bd325d_0.tar.bz2\",\"xtl-0.6.24-h4bd325d_0.tar.bz2\",\"xvega-0.0.1-hc9558a2_0.tar.bz2\",\"xvega-0.0.2-hc9558a2_0.tar.bz2\",\"xvega-0.0.3-hc9558a2_0.tar.bz2\",\"xvega-0.0.4-hc9558a2_0.tar.bz2\",\"xwidgets-0.20.2-hc9558a2_0.tar.bz2\",\"xz-5.2.9-h166bdaf_0.conda\",\"xz-static-5.2.9-h166bdaf_0.conda\",\"yaml-0.2.5-h7f98852_1.tar.bz2\",\"zellij-0.41.1-h8fae777_0.conda\",\"zellij-0.41.2-h6c30b3d_1.conda\",\"zellij-0.41.2-h8fae777_0.conda\"],\"repodata_version\":1}\n\n[Showing last 50.0KB of line 45 (line is 0B). Full output: /tmp/pi-bash-96b78b96aa9eac70.log]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2772,
+        "completion_tokens": 86,
+        "cached_tokens": 2112,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 20,
+          "pi_total_tokens": 2858
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "dff33015",
+        "pi_parent_id": "3b821aab",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-70301a18-911c-4df3-bcb1-b5186bd76b50",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-11T16:36:52.381Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4f0ba31b",
+        "pi_parent_id": "1c8b43bf",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-11T16:36:58.782Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "The search returned too many results from conda packages. Let me search more specifically in the project's own code files, excluding node_modules and conda packages.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-f64ae96c-addf-4d72-9e83-5c906328e63f",
+          "function_name": "bash",
+          "arguments": {
+            "command": "find . -maxdepth 3 -type f \\( -name \"*.js\" -o -name \"*.ts\" -o -name \"*.json\" \\) -not -path \"*/node_modules/*\" -not -path \"*/conda*\" -not -path \"*/installed-agent/*\" 2>/dev/null | head -50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-f64ae96c-addf-4d72-9e83-5c906328e63f",
+            "content": "./logs/agent/route-receipt.json",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 36357,
+        "completion_tokens": 131,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 32,
+          "pi_total_tokens": 36488
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "df6af714",
+        "pi_parent_id": "e276a26a",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-9292d69a-eacc-485b-aeca-8f22d4773b2b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-11T16:37:01.970Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "There's only one file found outside of node_modules and conda. Let me look at the project structure more carefully.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-6d9242fe-e383-41b3-bd24-76de98fc1014",
+          "function_name": "bash",
+          "arguments": {
+            "command": "ls -la"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-6d9242fe-e383-41b3-bd24-76de98fc1014",
+            "content": "total 24\ndr-xr-xr-x.   1 root   root     58 Dec 11 16:34 .\ndr-xr-xr-x.   1 root   root     58 Dec 11 16:34 ..\n-rw-r--r--.   1 root   root    247 Nov 27  2025 .env\nlrwxrwxrwx.   1 root   root      7 Aug 12  2024 bin -> usr/bin\ndrwxr-xr-x.   1 root   root      0 Mar 29  2024 boot\ndrwxr-xr-x.   5 root   root    340 Dec 11 16:34 dev\ndrwxr-xr-x.   1 root   root     18 Jan  1  1970 etc\ndrwxr-xr-x.   1 root   root      0 Mar 29  2024 home\ndrwxr-xr-x.   1 root   root     24 Dec 11 16:34 installed-agent\n-rw-rw-rw-.   1 root   root    152 Nov 27  2025 issue.md\nlrwxrwxrwx.   1 root   root      7 Aug 12  2024 lib -> usr/lib\nlrwxrwxrwx.   1 root   root      9 Aug 12  2024 lib64 -> usr/lib64\ndrwxr-xr-x.   1 root   root     44 Dec 11 16:34 logs\ndrwxr-xr-x.   1 root   root      0 Aug 12  2024 media\ndrwxr-xr-x.   1 root   root      0 Aug 12  2024 mnt\ndrwxr-xr-x.   1 root   root     30 Feb 13  2026 opt\ndr-xr-xr-x. 480 nobody nogroup   0 Dec 11 16:34 proc\ndrwx------.   1 root   root     14 Dec 11 16:34 root\ndrwxr-xr-x.   1 root   root     40 Dec 11 16:34 run\nlrwxrwxrwx.   1 root   root      8 Aug 12  2024 sbin -> usr/sbin\ndrwxr-xr-x.   1 root   root      0 Aug 12  2024 srv\ndr-xr-xr-x.  13 nobody nogroup   0 Dec 11 05:07 sys\ndrwxr-xr-x.   1 root   root    418 Feb 13  2026 testbed\ndrwxrwxrwt.   1 root   root    156 Dec 11 16:35 tmp\ndrwxr-xr-x.   1 root   root     10 Jan  1  1970 usr\ndrwxr-xr-x.   1 root   root     22 Jan  1  1970 var",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 36514,
+        "completion_tokens": 51,
+        "cached_tokens": 35904,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 24,
+          "pi_total_tokens": 36565
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0307e74b",
+        "pi_parent_id": "5e56cb9e",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-a9be09ec-3ba7-4bb7-a428-7fbebc61fe8e",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-11T16:37:04.362Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "This looks like a container/root filesystem. Let me check the issue.md and the testbed directory for the actual project code.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-af23c8b9-15cc-494e-812b-d384c315c6f1",
+          "function_name": "read",
+          "arguments": {
+            "path": "/issue.md"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-af23c8b9-15cc-494e-812b-d384c315c6f1",
+            "content": "### Fix issues detected by Aquasec scanner - CWE-295: Improper Certificate Validation\n## Background\nFix and issue with usage of verify false in request.",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 37361,
+        "completion_tokens": 53,
+        "cached_tokens": 35904,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 26,
+          "pi_total_tokens": 37414
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "cf25db10",
+        "pi_parent_id": "c3d60559",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-2b437f89-719e-4498-a2f1-fc5acc937bc5",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-11T16:37:06.585Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Let me check the testbed directory for the actual project code.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-46770444-5ee3-4d19-97b6-a0e7bab2f1e5",
+          "function_name": "bash",
+          "arguments": {
+            "command": "ls -la /testbed"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-46770444-5ee3-4d19-97b6-a0e7bab2f1e5",
+            "content": "total 88\ndrwxr-xr-x. 1 root root   418 Feb 13  2026 .\ndr-xr-xr-x. 1 root root    58 Dec 11 16:34 ..\ndrwxr-xr-x. 1 root root   156 Feb 13  2026 .git\ndrwxr-xr-x. 1 root root   128 Nov 27  2025 .github\n-rw-r--r--. 1 root root  3161 Nov 27  2025 .gitignore\n-rw-r--r--. 1 root root 21741 Nov 27  2025 .pylintrc\ndrwxr-xr-x. 1 root root   124 Nov 27  2025 .specify\n-rw-r--r--. 1 root root  2211 Nov 27  2025 CONTRIBUTING.md\n-rw-r--r--. 1 root root  6210 Nov 27  2025 DEVELOPER.md\n-rw-r--r--. 1 root root 11357 Nov 27  2025 LICENSE\n-rw-r--r--. 1 root root 11744 Nov 27  2025 README.md\n-rw-r--r--. 1 root root  6992 Nov 27  2025 action.yml\ndrwxr-xr-x. 1 root root    94 Nov 27  2025 docs\ndrwxr-xr-x. 1 root root   210 Nov 27  2025 examples\n-rw-r--r--. 1 root root  2399 Nov 27  2025 main.py\n-rw-r--r--. 1 root root   182 Nov 27  2025 pyproject.toml\ndrwxr-xr-x. 1 root root   148 Nov 27  2025 release_notes_generator\ndrwxr-xr-x. 1 root root   104 Feb 13  2026 release_notes_generator.egg-info\n-rw-r--r--. 1 root root   239 Nov 27  2025 requirements.txt\n-rw-r--r--. 1 root root  3649 Nov 27  2025 steps.txt\ndrwxr-xr-x. 1 root root    52 Nov 27  2025 tests",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 37466,
+        "completion_tokens": 43,
+        "cached_tokens": 35904,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 13,
+          "pi_total_tokens": 37509
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7816a479",
+        "pi_parent_id": "8fa2a407",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-89b214b6-7d78-4f6b-b59f-30c38e541d28",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-11T16:37:09.253Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "This is the actual project. Let me search for `verify false` or `verify:false` in the project code.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-26892b3e-1398-4f41-b413-fda156ba697c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"verify.*:\" /testbed --include=\"*.py\" --include=\"*.js\" --include=\"*.ts\" --include=\"*.json\" 2>/dev/null | grep -v node_modules | head -50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-26892b3e-1398-4f41-b413-fda156ba697c",
+            "content": "/testbed/release_notes_generator/data/utils/bulk_sub_issue_collector.py:29:    verify_tls: bool = True\n/testbed/tests/unit/release_notes_generator/data/utils/test_bulk_sub_issue_collector.py:27:    def post(self, url, headers=None, data=None, verify=None, timeout=None):\n/testbed/tests/unit/release_notes_generator/data/utils/test_bulk_sub_issue_collector.py:33:                \"verify\": verify,\n/testbed/tests/unit/release_notes_generator/utils/test_pull_request_utils.py:116:    def fake_post(url, json=None, headers=None, verify=None, timeout=None):",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 38161,
+        "completion_tokens": 98,
+        "cached_tokens": 35904,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 24,
+          "pi_total_tokens": 38259
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e4c4fd0b",
+        "pi_parent_id": "9e31b76c",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-de1a8268-38ef-43b6-89af-94782edc18bb",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-11T16:37:11.191Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Let me search more specifically for \"verify false\" or \"verify:false\" patterns in the project.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-49245d49-a35d-4259-b053-862a7b6fd957",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"verify\\s*[:=]\\s*false\\|verify\\s*false\" /testbed --include=\"*.py\" --include=\"*.js\" --include=\"*.ts\" --include=\"*.json\" 2>/dev/null | grep -v node_modules"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-49245d49-a35d-4259-b053-862a7b6fd957",
+            "content": "(no output)\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 38426,
+        "completion_tokens": 101,
+        "cached_tokens": 38016,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 20,
+          "pi_total_tokens": 38527
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "844cd6f4",
+        "pi_parent_id": "5ba70ff3",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-4b66ff54-0af8-49c8-be74-3feda0fc34ea",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-11T16:37:13.766Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "No direct \"verify false\" found. Let me search for HTTP request patterns that might disable certificate validation, like `requests.get` with `verify=False`, or `axios` with `httpsAgent`, or `http` with `rejectUnauthorized: false`.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-4fd862ed-6cb7-4ffc-961c-c36b997a57a4",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"requests.*get\\|requests.*post\" /testbed --include=\"*.py\" 2>/dev/null | head -30"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-4fd862ed-6cb7-4ffc-961c-c36b997a57a4",
+            "content": "/testbed/release_notes_generator/utils/pull_request_utils.py:72:    response = requests.post(github_api_url, json={\"query\": query}, headers=headers, verify=False, timeout=10)\n/testbed/tests/unit/release_notes_generator/data/utils/test_bulk_sub_issue_collector.py:25:        self.requests = []  # capture posted payloads\n/testbed/tests/unit/release_notes_generator/utils/test_pull_request_utils.py:124:    monkeypatch.setattr(pru.requests, \"post\", fake_post)\n/testbed/tests/unit/release_notes_generator/utils/test_pull_request_utils.py:153:    monkeypatch.setattr(pru.requests, \"post\", lambda *a, **k: Resp())\n/testbed/tests/unit/release_notes_generator/utils/test_pull_request_utils.py:166:    monkeypatch.setattr(pru.requests, \"post\", lambda *a, **k: Resp())\n/testbed/tests/unit/release_notes_generator/utils/test_pull_request_utils.py:181:    monkeypatch.setattr(pru.requests, \"post\", lambda *a, **k: Resp())\n/testbed/tests/unit/release_notes_generator/utils/test_pull_request_utils.py:208:    monkeypatch.setattr(pru.requests, \"post\", fake_post)\n/testbed/tests/unit/release_notes_generator/utils/test_pull_request_utils.py:240:    monkeypatch.setattr(pru.requests, \"post\", fake_post)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 38553,
+        "completion_tokens": 110,
+        "cached_tokens": 38016,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 53,
+          "pi_total_tokens": 38663
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "162a3226",
+        "pi_parent_id": "75233efa",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-71253892-f2fa-401d-a047-c45c39ed778c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-11T16:37:15.956Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "Found the issue. Let me examine the file with the `verify=False`:",
+      "reasoning_content": "Found it! There's a `verify=False` in `/testbed/release_notes_generator/utils/pull_request_utils.py:72`. This is the issue - CWE-295: Improper Certificate Validation. Let me look at that file.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-02d82e40-1b59-4172-831a-f98a94c9a659",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/release_notes_generator/utils/pull_request_utils.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-02d82e40-1b59-4172-831a-f98a94c9a659",
+            "content": "#\n# Copyright 2023 ABSA Group Limited\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n\n\"\"\"\nThis module contains utility functions for extracting and fetching issue numbers from pull requests.\n\"\"\"\n\nimport re\nfrom functools import lru_cache\n\nimport requests\nfrom github.PullRequest import PullRequest\nfrom github.Repository import Repository\n\nfrom release_notes_generator.action_inputs import ActionInputs\nfrom release_notes_generator.utils.constants import ISSUES_FOR_PRS, LINKED_ISSUES_MAX\n\n\ndef extract_issue_numbers_from_body(pr: PullRequest, repository: Repository) -> set[str]:\n    \"\"\"\n    Extracts the numbers of the issues mentioned in the body of the pull request.\n\n    Parameters:\n        pr (PullRequest): The pull request to extract numbers from.\n\n    Returns:\n        Set of issue numbers mentioned in the pull request body.\n    \"\"\"\n    # Regex pattern to match issue numbers following keywords like \"Close\", \"Fix\", \"Resolve\"\n    regex_pattern = re.compile(r\"([Cc]los(e|es|ed)|[Ff]ix(es|ed)?|[Rr]esolv(e|es|ed))\\s*#\\s*([0-9]+)\")\n\n    # Extract all issue numbers from the PR body\n    issue_matches = regex_pattern.findall(pr.body if pr.body else \"\")\n\n    # Extract the issue numbers from the matches\n    issue_numbers = {int(match[-1]) for match in issue_matches}\n    issue_ids = {f\"{repository.full_name}#{number}\" for number in issue_numbers}\n\n    return issue_ids\n\n\n@lru_cache(maxsize=1024)\ndef get_issues_for_pr(pull_number: int) -> set[str]:\n    \"\"\"Fetch closing issue numbers for a PR via GitHub GraphQL and return them as a set.\"\"\"\n    github_api_url = \"https://api.github.com/graphql\"\n    owner = ActionInputs.get_github_owner()\n    name = ActionInputs.get_github_repo_name()\n    query = ISSUES_FOR_PRS.format(\n        number=pull_number,\n        owner=owner,\n        name=name,\n        first=LINKED_ISSUES_MAX,\n    )\n    headers = {\n        \"Authorization\": f\"Bearer {ActionInputs.get_github_token()}\",\n        \"Content-Type\": \"application/json\",\n    }\n\n    response = requests.post(github_api_url, json={\"query\": query}, headers=headers, verify=False, timeout=10)\n    response.raise_for_status()  # Raise an error for HTTP issues\n    data = response.json()\n    if data.get(\"errors\"):\n        raise RuntimeError(f\"GitHub GraphQL errors: {data['errors']}\")\n\n    return {\n        f\"{owner}/{name}#{node['number']}\"\n        for node in data[\"data\"][\"repository\"][\"pullRequest\"][\"closingIssuesReferences\"][\"nodes\"]\n    }",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 39032,
+        "completion_tokens": 104,
+        "cached_tokens": 38016,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 52,
+          "pi_total_tokens": 39136
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "380eeb13",
+        "pi_parent_id": "81e3bcb6",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-b7e13dc5-ee08-40bd-879c-d66ce16b6e0a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-11T16:37:18.955Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "I found the issue. Line 72 has `verify=False` which disables SSL certificate verification, causing CWE-295: Improper Certificate Validation. The fix is to remove `verify=False` so the default certificate verification is used.",
+      "reasoning_content": "I found the issue. On line 72, there's `verify=False` in the `requests.post` call. This disables SSL certificate verification, which is the CWE-295 issue.\n\nThe fix is to either:\n1. Remove the `verify=False` entirely (defaults to True in requests)\n2. Or provide a path to a CA bundle if using a custom certificate\n\nSince this is connecting to `https://api.github.com/graphql`, the proper fix is to simply remove `verify=False` so that the default certificate verification is used.\n\nLet me make the fix.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-0f6a8eed-833a-4482-93ed-77bd3acdd56f",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/release_notes_generator/utils/pull_request_utils.py",
+            "edits": "[{\"oldText\":\nresponse = requests.post(github_api_url, json={\"query\": query}, headers=headers, verify=False, timeout=10)\n\", \"newText\":\nresponse = requests.post(github_api_url, json={\"query\": query}, headers=headers, timeout=10)\n}]"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-0f6a8eed-833a-4482-93ed-77bd3acdd56f",
+            "content": "Validation failed for tool \"edit\":\n  - edits.0: expected object, got string\n\nReceived arguments:\n{\n  \"path\": \"/testbed/release_notes_generator/utils/pull_request_utils.py\",\n  \"edits\": \"[{\\\"oldText\\\":\\nresponse = requests.post(github_api_url, json={\\\"query\\\": query}, headers=headers, verify=False, timeout=10)\\n\\\", \\\"newText\\\":\\nresponse = requests.post(github_api_url, json={\\\"query\\\": query}, headers=headers, timeout=10)\\n}]\"\n}",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 39877,
+        "completion_tokens": 280,
+        "cached_tokens": 38016,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 122,
+          "pi_total_tokens": 40157
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "680f9861",
+        "pi_parent_id": "25bcc3db",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-beaa1e2a-0b86-4d5f-8ab0-b93cce914de3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-11T16:37:22.465Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "The edit format seems to have an issue. Let me try a different approach - perhaps the oldText needs to match exactly. Let me read the file again to get the exact text.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-f14516b1-fa7a-4b5d-8215-5bdef534b9ae",
+          "function_name": "bash",
+          "arguments": {
+            "command": "sed -n '70,75p' /testbed/release_notes_generator/utils/pull_request_utils.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-f14516b1-fa7a-4b5d-8215-5bdef534b9ae",
+            "content": "}\n\n    response = requests.post(github_api_url, json={\"query\": query}, headers=headers, verify=False, timeout=10)\n    response.raise_for_status()  # Raise an error for HTTP issues\n    data = response.json()\n    if data.get(\"errors\"):",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 40291,
+        "completion_tokens": 85,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 37,
+          "pi_total_tokens": 40376
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f6a33036",
+        "pi_parent_id": "9175bd97",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-6f3c76ac-4679-41bb-b3cf-bb437ee41fe7",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-11T16:37:24.803Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Let me try the edit again with the exact text.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-039e485e-70fc-4481-94e6-cc8a8720ed4a",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/release_notes_generator/utils/pull_request_utils.py",
+            "edits": "[{\"oldText\":\n    response = requests.post(github_api_url, json={\"query\": query}, headers=headers, verify=False, timeout=10)\n    response.raise_for_status()  # Raise an error for HTTP issues\n\", \"newText\":\n    response = requests.post(github_api_url, json={\"query\": query}, headers=headers, timeout=10)\n    response.raise_for_status()  # Raise an error for HTTP issues\n\"}]"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-039e485e-70fc-4481-94e6-cc8a8720ed4a",
+            "content": "Validation failed for tool \"edit\":\n  - edits.0: expected object, got string\n\nReceived arguments:\n{\n  \"path\": \"/testbed/release_notes_generator/utils/pull_request_utils.py\",\n  \"edits\": \"[{\\\"oldText\\\":\\n    response = requests.post(github_api_url, json={\\\"query\\\": query}, headers=headers, verify=False, timeout=10)\\n    response.raise_for_status()  # Raise an error for HTTP issues\\n\\\", \\\"newText\\\":\\n    response = requests.post(github_api_url, json={\\\"query\\\": query}, headers=headers, timeout=10)\\n    response.raise_for_status()  # Raise an error for HTTP issues\\n\\\"}]\"\n}",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 40453,
+        "completion_tokens": 156,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 11,
+          "pi_total_tokens": 40609
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4b81d836",
+        "pi_parent_id": "4224e249",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-c45801ba-77e2-4ae7-966b-2bbae734774c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-11T16:37:27.809Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "The issue is that the edit tool expects a specific format. Let me look at the function definition more carefully and try a simpler edit.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-d191ec7f-1847-4b39-95ae-83aedb999d99",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cat > /tmp/fix.py << 'EOF'\nimport re\n\nwith open('/testbed/release_notes_generator/utils/pull_request_utils.py', 'r') as f:\n    content = f.read()\n\n# Replace verify=False with nothing (remove it)\nnew_content = content.replace(\n    'verify=False, timeout=10', \n    'timeout=10'\n)\n\nwith open('/testbed/release_notes_generator/utils/pull_request_utils.py', 'w') as f:\n    f.write(new_content)\n\nprint(\"Done\")\nEOF\npython /tmp/fix.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-d191ec7f-1847-4b39-95ae-83aedb999d99",
+            "content": "Done",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 40780,
+        "completion_tokens": 169,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 27,
+          "pi_total_tokens": 40949
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8d8ae4a4",
+        "pi_parent_id": "fde14c1b",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-c43ae3a6-9f2d-44b6-a7b0-c9275512f47a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-11T16:37:29.575Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Let me verify the fix was applied correctly.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-24e6db14-46c9-45cc-a65b-c796e4b88013",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -n \"verify\" /testbed/release_notes_generator/utils/pull_request_utils.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-24e6db14-46c9-45cc-a65b-c796e4b88013",
+            "content": "(no output)\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 40967,
+        "completion_tokens": 52,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 9,
+          "pi_total_tokens": 41019
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "31e20ce2",
+        "pi_parent_id": "5387a867",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-d65e5f98-b2a6-41eb-8573-2852f9ae08f6",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 20,
+      "timestamp": "2026-12-11T16:37:31.585Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Good - no more `verify` in the file. Let me verify the fix looks correct by reading the relevant lines.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-e791ae65-29b6-4837-8a9f-d5830bf32d6e",
+          "function_name": "bash",
+          "arguments": {
+            "command": "sed -n '70,78p' /testbed/release_notes_generator/utils/pull_request_utils.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-e791ae65-29b6-4837-8a9f-d5830bf32d6e",
+            "content": "}\n\n    response = requests.post(github_api_url, json={\"query\": query}, headers=headers, timeout=10)\n    response.raise_for_status()  # Raise an error for HTTP issues\n    data = response.json()\n    if data.get(\"errors\"):\n        raise RuntimeError(f\"GitHub GraphQL errors: {data['errors']}\")\n\n    return {",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 41045,
+        "completion_tokens": 72,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 24,
+          "pi_total_tokens": 41117
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a3d0b1c0",
+        "pi_parent_id": "305f3b2c",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-0bfea3e8-baa7-46ee-ae0b-7aee2d6d71bf",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 21,
+      "timestamp": "2026-12-11T16:37:34.058Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "The fix has been applied. Let me check if there are any other occurrences of `verify false` or similar patterns in the project:",
+      "reasoning_content": "The fix has been applied. The `verify=False` has been removed from the `requests.post` call. Now the code will use the default SSL certificate verification, which fixes the CWE-295: Improper Certificate Validation issue.\n\nLet me also check if there are any other occurrences of `verify=False` in the project that need to be fixed.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-76a421e8-b9a7-454a-93dd-e0629d2372cd",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"verify.*:\" /testbed --include=\"*.py\" 2>/dev/null | grep -v node_modules | grep -v test"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-76a421e8-b9a7-454a-93dd-e0629d2372cd",
+            "content": "(no output)\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 41211,
+        "completion_tokens": 156,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 74,
+          "pi_total_tokens": 41367
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "17881f1b",
+        "pi_parent_id": "57fec32b",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-dc27a981-f129-4bf2-ba4e-37c5c61cd6a6",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 22,
+      "timestamp": "2026-12-11T16:37:36.179Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Good, no other `verify` patterns in the project Python files. Let me also check if there are any other HTTP request libraries being used that might have similar issues.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-f854f637-3593-4637-96e6-80a1a55027f5",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"requests\\.\" /testbed --include=\"*.py\" 2>/dev/null | grep -v node_modules | grep -v test | head -20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-f854f637-3593-4637-96e6-80a1a55027f5",
+            "content": "(no output)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 41393,
+        "completion_tokens": 96,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 34,
+          "pi_total_tokens": 41489
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e84d5c23",
+        "pi_parent_id": "6a8bc00e",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-bd11f64b-b9cd-4ef7-9e06-4b9e5e01fbc7",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 23,
+      "timestamp": "2026-12-11T16:37:38.597Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "Let me search more broadly.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-4db78ff8-9a08-4a92-9c89-ff5ab1c415b4",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn \"requests\" /testbed --include=\"*.py\" 2>/dev/null | grep -v node_modules | grep -v tests | head -20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-4db78ff8-9a08-4a92-9c89-ff5ab1c415b4",
+            "content": "/testbed/release_notes_generator/action_inputs.py:330:                    ROW_FORMAT_ISSUE, \"{type}: {number} _{title}_ developed by {developers} in {pull-requests}\"\n/testbed/release_notes_generator/chapters/service_chapters.py:88:                empty_message=\"All direct commits are linked pull requests.\",\n/testbed/release_notes_generator/chapters/service_chapters.py:94:        self.show_chapter_closed_issues_without_pull_requests = True\n/testbed/release_notes_generator/chapters/service_chapters.py:129:                pr_count = cast(IssueRecord, record).pull_requests_count()\n/testbed/release_notes_generator/chapters/service_chapters.py:164:        pulls_count = record.pull_requests_count()\n/testbed/release_notes_generator/chapters/service_chapters.py:182:            # the record looks to be valid closed issue with 1+ pull requests, no reason to report it\n/testbed/release_notes_generator/chapters/service_chapters.py:197:        Populates the service chapters with pull requests.\n/testbed/release_notes_generator/data/filter.py:58:        Filters issues, pull requests, and commits based on the latest release date.\n/testbed/release_notes_generator/data/filter.py:59:        If the release is not None, it filters out closed issues, merged pull requests, and commits\n/testbed/release_notes_generator/data/filter.py:63:            data (MinedData): The mined data containing issues, pull requests, commits, and release information.\n/testbed/release_notes_generator/data/filter.py:81:            for pull, repo in data.pull_requests.items():\n/testbed/release_notes_generator/data/filter.py:90:                \"Count of pulls reduced from %d to %d\", len(data.pull_requests.items()), len(pulls_dict.items())\n/testbed/release_notes_generator/data/filter.py:101:            md.pull_requests = pulls_dict\n/testbed/release_notes_generator/data/filter.py:107:                len(data.pull_requests.items()),\n/testbed/release_notes_generator/data/filter.py:113:                len(md.pull_requests.items()),\n/testbed/release_notes_generator/data/filter.py:118:            md.pull_requests = deepcopy(data.pull_requests)\n/testbed/release_notes_generator/data/miner.py:18:This module contains logic for mining data from GitHub, including issues, pull requests, commits, and releases.\n/testbed/release_notes_generator/data/miner.py:56:        Mines data from GitHub, including repository information, issues, pull requests, commits, and releases.\n/testbed/release_notes_generator/data/miner.py:69:        pull_requests = list(\n/testbed/release_notes_generator/data/miner.py:72:        data.pull_requests = {pr: data.home_repository for pr in pull_requests}",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 41508,
+        "completion_tokens": 67,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 6,
+          "pi_total_tokens": 41575
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "067ad999",
+        "pi_parent_id": "4c2985d0",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-f08b846d-fee0-4f46-93e8-d7025306b577",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 24,
+      "timestamp": "2026-12-11T16:37:41.466Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "The fix is complete. Let me verify the final state:",
+      "reasoning_content": "The only place where `requests.post` was used with `verify=False` was in `pull_request_utils.py`, which I've already fixed. Let me verify the fix one more time and confirm it's complete.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-0ad6efa4-60c3-44dd-a230-f982bd18d2be",
+          "function_name": "bash",
+          "arguments": {
+            "command": "sed -n '65,80p' /testbed/release_notes_generator/utils/pull_request_utils.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-0ad6efa4-60c3-44dd-a230-f982bd18d2be",
+            "content": "first=LINKED_ISSUES_MAX,\n    )\n    headers = {\n        \"Authorization\": f\"Bearer {ActionInputs.get_github_token()}\",\n        \"Content-Type\": \"application/json\",\n    }\n\n    response = requests.post(github_api_url, json={\"query\": query}, headers=headers, timeout=10)\n    response.raise_for_status()  # Raise an error for HTTP issues\n    data = response.json()\n    if data.get(\"errors\"):\n        raise RuntimeError(f\"GitHub GraphQL errors: {data['errors']}\")\n\n    return {\n        f\"{owner}/{name}#{node['number']}\"\n        for node in data[\"data\"][\"repository\"][\"pullRequest\"][\"closingIssuesReferences\"][\"nodes\"]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 42260,
+        "completion_tokens": 103,
+        "cached_tokens": 40128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 44,
+          "pi_total_tokens": 42363
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "72484565",
+        "pi_parent_id": "6bd7568b",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-0a283e63-149e-47cc-b7af-3f56913d8f61",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 25,
+      "timestamp": "2026-12-11T16:37:44.287Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "reasoning_content": "The fix is complete. The `verify=False` has been removed from the `requests.post` call on line 72 of `/testbed/release_notes_generator/utils/pull_request_utils.py`. \n\nThe issue was:\n- **CWE-295: Improper Certificate Validation** - The code was using `verify=False` in the `requests.post()` call to GitHub's API, which disables SSL/TLS certificate verification. This makes the connection vulnerable to man-in-the-middle attacks.\n\nThe fix:\n- Removed `verify=False` from the `requests.post()` call. By default, `requests` uses `verify=True`, which enables proper SSL certificate validation.\n\nNow the code will properly validate SSL certificates when connecting to `https://api.github.com/graphql`, fixing the Aquasec scanner issue.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call-e2d16020-f8d6-485b-b65a-0be00c1d52ed",
+          "function_name": "bash",
+          "arguments": {
+            "command": "echo \"Fix verified: CWE-295 Improper Certificate Validation issue resolved\""
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-e2d16020-f8d6-485b-b65a-0be00c1d52ed",
+            "content": "Fix verified: CWE-295 Improper Certificate Validation issue resolved",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 42532,
+        "completion_tokens": 212,
+        "cached_tokens": 42240,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 171,
+          "pi_total_tokens": 42744
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "930a3e21",
+        "pi_parent_id": "11101ebd",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-60fc81a3-6117-457e-9c36-5523c7de32c7",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 26,
+      "timestamp": "2026-12-11T16:37:45.398Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c8aa4a08",
+        "pi_parent_id": "62ec1bba",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 27,
+      "timestamp": "2026-12-11T16:37:47.890Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "50a62630",
+        "pi_parent_id": "437eb01f",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 28,
+      "timestamp": "2026-12-11T16:37:54.986Z",
+      "source": "agent",
+      "model_name": "copperline/auto",
+      "message": "## Summary\n\nFixed the **CWE-295: Improper Certificate Validation** issue detected by Aquasec scanner.\n\n**Problem:** In `/testbed/release_notes_generator/utils/pull_request_utils.py` at line 72, the `requests.post()` call was using `verify=False`, which disables SSL/TLS certificate verification. This makes the connection to `https://api.github.com/graphql` vulnerable to man-in-the-middle attacks.\n\n**Fix:** Removed `verify=False` from the `requests.post()` call. The `requests` library defaults to `verify=True`, which enables proper SSL certificate validation.\n\n**Changed file:** `/testbed/release_notes_generator/utils/pull_request_utils.py`\n\n```diff\n- response = requests.post(github_api_url, json={\"query\": query}, headers=headers, verify=False, timeout=10)\n+ response = requests.post(github_api_url, json={\"query\": query}, headers=headers, timeout=10)\n```\n\nNow the code properly validates SSL certificates when making HTTPS requests, resolving the Aquasec scanner finding.",
+      "reasoning_content": "The fix is complete. Let me summarize what was done.",
+      "metrics": {
+        "prompt_tokens": 42776,
+        "completion_tokens": 240,
+        "cached_tokens": 42240,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 12,
+          "pi_total_tokens": 43016
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "59d396e3",
+        "pi_parent_id": "76ddcf51",
+        "provider": "nvidia",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-6bffd05e-532a-4537-b32a-0e3522e899cc",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "stop"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 803729,
+    "total_completion_tokens": 2749,
+    "total_cached_tokens": 743424,
+    "total_steps": 28,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 997,
+      "pi_total_tokens": 806478
+    }
+  }
+}
