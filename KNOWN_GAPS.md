@@ -131,3 +131,9 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     - We did not mirror GitHub for the task repositories. The copier trials of A, B and Best all ran
       without a mirror.
     - Each such stall is listed in FAILURES.md or RESULTS.md where it changed an outcome.
+22. **A verifier hang, and a rule added after seeing it.** B's verifier on fusesoc ran for 3000 s
+    and timed out. Rerun by hand on the same patch, it passed in 7 s
+    (`runs/observations/20261211T212500Z-fusesoc-verifier-hang-repro`). We then added rule (d) to
+    `scripts/results.py`: a verifier timeout ends an attempt for an infrastructure reason. We also
+    reran B on fusesoc. Both attempts are listed. The rule was written after the fact, for this one
+    case. It would apply to every configuration alike, but no other verifier timed out.

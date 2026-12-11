@@ -1,0 +1,60 @@
+diff --git a/fusesoc/coremanager.py b/fusesoc/coremanager.py
+index 46d2284..cf11db6 100644
+--- a/fusesoc/coremanager.py
++++ b/fusesoc/coremanager.py
+@@ -424,6 +424,7 @@ class CoreManager:
+         self.core2parser = Core2Parser(
+             config.resolve_env_vars_early, config.allow_additional_properties
+         )
++        self._parse_errors = []
+ 
+     def find_cores(self, library, ignored_dirs):
+         found_cores = []
+@@ -485,6 +486,7 @@ class CoreManager:
+                     except SyntaxError as e:
+                         w = "Parse error. Ignoring file " + core_file + ": " + e.msg
+                         logger.warning(w)
++                        self._parse_errors.append((core_file, str(e)))
+                     except ImportError as e:
+                         w = 'Failed to register "{}" due to unknown provider: {}'
+                         logger.warning(w.format(core_file, str(e)))
+@@ -572,6 +574,17 @@ class CoreManager:
+         logger.debug(" with dependencies " + ", ".join([str(c.name) for c in deps]))
+         return deps
+ 
++    @property
++    def parse_errors(self):
++        """Property that exposes the underlying CoreManager's list of core files that failed to parse during library scanning.
++
++        Useful for callers that need to surface parse failures alongside "core not found" errors
++        to prevent confusing diagnostic output.
++
++        :return: list of (core_file: str, error_message: str) tuples
++        """
++        return self._parse_errors
++
+     def get_cores(self):
+         """Get a dict with all cores, indexed by the core name"""
+         return {str(x.name): x for x in self.db.find()}
+diff --git a/fusesoc/fusesoc.py b/fusesoc/fusesoc.py
+index 0590941..254613e 100644
+--- a/fusesoc/fusesoc.py
++++ b/fusesoc/fusesoc.py
+@@ -79,6 +79,17 @@ class Fusesoc:
+     def get_libraries(self):
+         return self.lm.get_libraries()
+ 
++    @property
++    def parse_errors(self):
++        """Property that exposes the underlying CoreManager's list of core files that failed to parse during library scanning.
++
++        Useful for callers that need to surface parse failures alongside "core not found" errors
++        to prevent confusing diagnostic output.
++
++        :return: list of (core_file: str, error_message: str) tuples
++        """
++        return self.cm.parse_errors
++
+     def get_core(self, name):
+         return self.cm.get_core(Vlnv(name))
+ 
