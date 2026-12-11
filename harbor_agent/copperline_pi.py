@@ -92,6 +92,7 @@ class BundledPi(Pi):
         env = {k: os.environ[k] for k in self.PROVIDER_KEYS.get(provider, ()) if os.environ.get(k)}
         if os.environ.get("PACER_GEMINI_MIN_INTERVAL_MS"):
             env["PACER_GEMINI_MIN_INTERVAL_MS"] = os.environ["PACER_GEMINI_MIN_INTERVAL_MS"]
+        env["PACER_DIR"] = os.environ.get("PACER_DIR", "/pacer-shared")  # host dir shared by concurrent trials
         env["PI_SUBTASK_EXTENSIONS"] = REMOTE_PACER  # sub-agents are paced by the same slot file
         return env
 

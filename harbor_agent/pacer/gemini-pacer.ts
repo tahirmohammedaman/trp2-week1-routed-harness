@@ -9,13 +9,16 @@
 //
 // What it does: before each request whose payload is a Gemini generateContent request (it has
 // `contents`), it waits until at least PACER_GEMINI_MIN_INTERVAL_MS (default 13000) has passed
-// since the previous Gemini request from any Pi process in this container. Sub-agents spawned by
+// since the previous Gemini request from any Pi process sharing PACER_DIR. Sub-agents spawned by
 // route_subtask count too. Slots are reserved in a small file under a mkdir lock. It never changes
 // the payload; requests to other providers pass straight through.
-import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
 
 const INTERVAL = Number(process.env.PACER_GEMINI_MIN_INTERVAL_MS ?? 13000);
-const DIR = process.env.PACER_DIR ?? "/tmp";
+// PACER_DIR: in Harbor runs a host directory mounted into every trial container, so trials that run
+// at the same time share one spacing (the quota is per project, not per container). Falls back to
+// /tmp when the directory is missing.
+const DIR = process.env.PACER_DIR && existsSync(process.env.PACER_DIR) ? process.env.PACER_DIR : "/tmp";
 const SLOT = `${DIR}/gemini-pacer.slot`;
 const LOCK = `${DIR}/gemini-pacer.lock`;
 
@@ -39,7 +42,11 @@ async function reserve(): Promise<number> {
     try { last = Number(readFileSync(SLOT, "utf8")) || 0; } catch { /* first request */ }
     const now = Date.now();
     const slot = Math.max(now, last + INTERVAL);
-    writeFileSync(SLOT, String(slot));
+    // Write-then-rename: trial containers may run as different users, and rename only needs write
+    // access to the (world-writable) directory, not to a file another user created.
+    const tmp = `${SLOT}.${process.pid}.${Math.random().toString(36).slice(2)}`;
+    writeFileSync(tmp, String(slot), { mode: 0o666 });
+    renameSync(tmp, SLOT);
     return slot - now;
   } finally {
     try { rmdirSync(LOCK); } catch { /* already gone */ }

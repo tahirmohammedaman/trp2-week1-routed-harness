@@ -3,3 +3,7 @@ services:
     build:
       args:
         UV_URL: http://host.containers.internal:8765/install.sh
+    volumes:
+      # Shared Gemini pacer slot file: keeps all concurrent trials together under the free tier's
+      # 5 requests/minute per project (harbor_agent/pacer/gemini-pacer.ts, PACER_DIR).
+      - ${HOME}/trp/pacer-shared:/pacer-shared:z
