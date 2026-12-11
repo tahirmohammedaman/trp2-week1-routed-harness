@@ -105,3 +105,18 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
       RESULTS.md.
     - The reported held-out runs: A with Step 5 and the B rerun,
       both with the pacer service (B from 19:30, A from 19:39).
+20. **The estimator prices a switch back as cold, even when the target's cache is still warm.**
+    It always prices the switch target's first call as the whole prefix uncached. Two observations
+    contradict that:
+    - **Switching back.** At call 10 of the rc.5 pelita tuning run, the switch back to Step 5 was
+      estimated at $0.0244 over 3 calls (15,515 tokens uncached). The provider reported 2,183
+      uncached and 14,272 cached tokens: Step 5 had served that prefix 3 calls earlier, and its
+      cache was still warm.
+    - **Across sessions.** NIM also seems to keep a shared prefix warm across sessions
+      (`runs/observations/20261211T193000Z-nim-strong-model-and-switch-probe`).
+
+    So switch estimates on NIM overstate the cost of returning to a recently used model. That
+    biases the router towards staying, and it shows as drift between the estimate and the reported
+    usage. A fix would treat a target that served this session within its cache lifetime as warm up
+    to the prefix it last saw. We found this after freezing policy 1.0.0, so it is not in the
+    held-out runs.
