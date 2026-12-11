@@ -13,7 +13,7 @@
 # names the provider and the key index only.
 set -euo pipefail
 
-KEYS_FILE="${TRP2_KEYS_FILE:-$HOME/.config/trp2/keys.env}"
+KEYS_FILE="${TRP2_KEYS_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.env}"  # repo-root .env, git-ignored
 IMAGE="${TRP2_PI_IMAGE:-localhost/trp2-pi:1.8.0}"
 
 provider="${1:?provider (groq|gemini|tuning)}"; idx="${2:?key index}"; run_dir="${3:?run dir}"

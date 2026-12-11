@@ -64,7 +64,7 @@ not resolve the directory. There are 18 tests:
 ```sh
 # build the pinned image once
 flatpak-spawn --host podman build -t localhost/trp2-pi:1.8.0 plugin/container
-# observation run with the plugin loaded (keys come from ~/.config/trp2/keys.env, never from the repo)
+# observation run with the plugin loaded (keys come from the git-ignored repo-root .env; only the needed key enters the container)
 python3 plugin/observe/cache_probe.py --provider tuning --key 1 --extension \
   --model google/gemini-3.8-flash --alt-model groq/openai/gpt-oss-20b \
   --prefix-tokens 4500 --min-gap 65 --steps p,p,switch:alt,p --name my-run

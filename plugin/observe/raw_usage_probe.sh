@@ -9,7 +9,7 @@
 # (deleted on exit), so it never appears in argv, stdout or the saved files.
 set -euo pipefail
 provider="$1"; idx="$2"; model="$3"; prefix_file="$4"; out="$5"; n="${6:-3}"; gap="${7:-20}"
-KEYS_FILE="${TRP2_KEYS_FILE:-$HOME/.config/trp2/keys.env}"
+KEYS_FILE="${TRP2_KEYS_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.env}"  # repo-root .env, git-ignored
 mkdir -p "$out"
 hdr="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/hdr.XXXXXX")"; chmod 600 "$hdr"
 trap 'rm -f "$hdr"' EXIT
