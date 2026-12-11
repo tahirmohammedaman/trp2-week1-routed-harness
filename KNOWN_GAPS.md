@@ -81,8 +81,11 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     apart; it is loaded the same way in A, B and Best. The waits add to wall-clock time, so A and
     Best look slower than they would on a paid tier. RESULTS.md says whether its latency figures
     include the wait.
-19. **The first A attempt on held-out was lost to that 429.** Job `A-20261211T163943Z`, before the
-    pacer: copier ended after 8 tool calls on a 429, and the run was stopped during fusesoc. Those
-    trials are kept in `runs/` as attempts, and the reported A numbers come from the paced rerun. The
-    B held-out job `B-20261211T164013Z` ran without the pacer. The pacer does nothing for NIM
-    requests, so B's harness is the same in effect, but B's command line has one `--extension` fewer.
+19. **Two first attempts were lost to infrastructure and rerun.** `scripts/results.py` states the
+    rule and lists every attempt with its reason.
+    - The first A job (`A-20261211T163943Z`, before the pacer) ended on the quota 429.
+    - The first B job (`B-20261211T164013Z`) ended on DNS failures. The host's network was down from
+      about 16:59 to 17:37 UTC, and it came back on a different Wi-Fi network (NetworkManager log).
+      B's copier trial had made 76 calls when it lost the network.
+    - The Best tuning trial in that window was lost the same way.
+    - The rerun jobs started at about 17:42 UTC, with the pacer shared across containers (gap 18).
