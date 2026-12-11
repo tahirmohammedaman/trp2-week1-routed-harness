@@ -120,3 +120,14 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     usage. A fix would treat a target that served this session within its cache lifetime as warm up
     to the prefix it last saw. We found this after freezing policy 1.0.0, so it is not in the
     held-out runs.
+21. **GitHub downloads inside the task can stall the agent's own commands.** Some copier tests
+    clone `https://github.com/copier-org/copier.git`. In the held-out B trial on copier, the agent
+    ran `pytest tests/test_copy.py` at 19:42 UTC, and its bash call was still waiting on
+    `git clone` 27 minutes later. From the host at 20:10 UTC, GitHub served code at about 6 KB/s,
+    and a partial clone of copier did not finish in 60 s.
+    - Pi's bash tool has no timeout of its own, so such a trial waits for Harbor's agent timeout
+      (3000 s).
+    - It can happen to any configuration, depending only on which tests the agent chooses to run.
+    - We did not mirror GitHub for the task repositories. The copier trials of A, B and Best all ran
+      without a mirror.
+    - Each such stall is listed in FAILURES.md or RESULTS.md where it changed an outcome.
