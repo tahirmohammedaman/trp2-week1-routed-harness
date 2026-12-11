@@ -8,7 +8,7 @@ export default function (pi: any) {
     const out: any = { ts: new Date().toISOString() };
     const t0 = Date.now();
     try {
-      const jev = ctx.modelRegistry.findOfType("classifier", "cloudflare-workers-ai", "typesafe/jev");
+      const jev = ctx.modelRegistry.findOfType("classifier", "cloudflare-workers-ai", process.env.ROUTE_JEV_MODEL ?? "typesafe/jev");
       out.found = !!jev;
       if (jev) {
         const r = await ctx.modelRegistry.classify(jev, {
@@ -20,6 +20,6 @@ export default function (pi: any) {
       }
     } catch (e) { out.error = String(e).slice(0, 300); }
     out.ms = Date.now() - t0;
-    writeFileSync("/run-out/jev-probe.json", JSON.stringify(out, null, 2));
+    writeFileSync("/run-out/jev-probe.json", JSON.stringify({ model: process.env.ROUTE_JEV_MODEL ?? "typesafe/jev", ...out }, null, 2));
   });
 }

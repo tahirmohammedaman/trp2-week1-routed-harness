@@ -1,0 +1,8 @@
+{
+  "ts": "2026-12-11T15:56:45.525Z",
+  "found": true,
+  "stopReason": "error",
+  "errorMessage": "Cloudflare Workers AI error (402): {\"errors\":[{\"message\":\"Insufficient unified billing credits. Please add additional credits on the AI Gateway Cloudflare dashboard to continue using provider models.\",\"code\":2021}],\"success\":false,\"result\":{},\"messages\":[]}",
+  "answers": {},
+  "ms": 19906
+}

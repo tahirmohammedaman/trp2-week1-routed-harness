@@ -1,0 +1,34 @@
+{
+  "model": "@cf/cloudflare/clef",
+  "ts": "2026-12-11T15:57:19.396Z",
+  "found": true,
+  "stopReason": "stop",
+  "errorMessage": null,
+  "answers": {
+    "tier": {
+      "type": "choice",
+      "choice": "strong",
+      "probabilities": {
+        "cheap": 0.0243,
+        "strong": 0.9757
+      },
+      "confidence": 0.9052
+    }
+  },
+  "usage": {
+    "input": 193,
+    "output": 0,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "totalTokens": 193,
+    "cost": {
+      "input": 0.00004632,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.00004632,
+      "totalFromProvider": false
+    }
+  },
+  "ms": 775
+}
