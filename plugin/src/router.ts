@@ -1,5 +1,5 @@
 // The policy applied to one LLM call. Pure: everything it needs comes in as arguments, so the
-// extension, the unit tests and scripts/replay.py's re-evaluation use the same code.
+// extension and the unit tests use the same code.
 //
 // Order (each step can only see the result of the steps before it; POLICY.md lists the same order):
 //   1 kill switch      ROUTE=off or /route off: pin configuration A's model, nothing else runs

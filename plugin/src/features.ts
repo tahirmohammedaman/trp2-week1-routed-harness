@@ -1,6 +1,6 @@
 // Session features, read from the conversation Pi is about to send (ModelRouteRequest.messages).
 // Pure: no I/O, no clock. Every routing engine sees the same features, so engines can be swapped
-// without touching the policy, and replay.py can rebuild them from a saved session file.
+// without touching the policy.
 //
 // Pi 1.8.0 message shapes used here (pi-ai types):
 //   user        { role: "user", content: string | Block[] }
