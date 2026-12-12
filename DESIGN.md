@@ -64,6 +64,26 @@ The step-down rule switches only if `switch < stay` by at least $0.0005. Forced 
 two-signal step-up, failover, context guard) are still priced and logged. Each decision record also
 holds the cached and uncached tokens the provider then reported, which checks the estimate.
 
+### Break-even, with the policy's prices
+
+Prices per Mtok from `plugin/policy/route-policy.json`: Step 5 (strong) $1.00 in / $0.10 cached /
+$2.70 out; Lightning (cheap) $0.10 in / $0.02 cached / $0.25 out; both write multiple 1.0 (NIM
+charges no cache-write premium). P is the prefix in tokens, with 500 new input and 400 output
+tokens per call, the shapes the estimator uses. Cost for H = 3 calls, in millionths of a dollar:
+
+- **Step-down, Step 5 warm -> Lightning cold.** Stay = 3 x (0.10 P + 500 + 1080) = 0.30 P + 4740.
+  Switch = 0.10 P (cold) + 2 x 0.02 P + 3 x (50 + 100) = 0.14 P + 450. Lightning's cold input price
+  equals Step 5's cache-read price, so re-sending the prefix costs the same as reading it, and the
+  output price makes the switch cheaper from the first call at any P. At P = 50k: stay $0.0197,
+  switch $0.0075. Break-even is under one call.
+- **Step-down when Step 5's cache is cold** (idle past 300 s, or a compaction): stay =
+  1.0 P + 2 x 0.10 P + 4740 = 1.20 P + 4740, so the switch saves 1.06 P + 4290: $0.057 at P = 50k.
+  This is why a cold cache favours switching.
+- **Step-up, Lightning warm -> Step 5 cold.** Stay = 0.06 P + 450; switch = 1.20 P + 4740. A
+  step-up never pays on price: it costs 1.14 P + 4290 extra, $0.061 at P = 50k. The router does it
+  only on signals of struggle or a floor, and logs the price. Measured against reported usage in
+  `RESULTS.md` ("Switch estimates against reported usage").
+
 ## What each switch loses (named in every record's `switch_loses`)
 
 1. **The prompt cache** on the old model. The record gives the tokens it read from cache on the last
