@@ -137,3 +137,22 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     `scripts/results.py`: a verifier timeout ends an attempt for an infrastructure reason. We also
     reran B on fusesoc. Both attempts are listed. The rule was written after the fact, for this one
     case. It would apply to every configuration alike, but no other verifier timed out.
+23. **Two of B's held-out trials ended on a NIM rate limit, and they count as failures.** B's
+    hermes trial (5 LLM calls) and its ytmusicapi trial (385 calls) ended on HTTP 429 from NIM after
+    Pi's 3 retries (`runs/B/<task>/B-20261211T193041Z/agent/pi/sessions/*.jsonl`, last assistant
+    message). A, B and Best shared one NIM key at the same time (gap 11).
+    - Rule (b) in `scripts/results.py` covers network errors and the Gemini quota 429, but not a
+      NIM 429. Both trials therefore count as B failures.
+    - We did not add a rule after the fact or rerun them.
+    - ytmusicapi cannot be passed anyway (gap 13). On hermes, B's 0 may understate B: it made only
+      5 calls.
+    - The 429 depends on load, not on the model. A and Best could have hit it too; in their counted
+      attempts they did not.
+24. **The step-up signals rarely clear, so Best stays on the strong model.** `no_progress` counts
+    calls since the last successful edit, so reading files and running tests count as no progress.
+    `same_file_edited` counts edits to one file over the whole session, not over a recent window.
+    Both come from `plugin/src/features.ts`.
+    - Together they kept 93.9% of Best's held-out calls on Step 5 (FAILURES.md H1).
+    - Every step-down was undone within 3 to 6 calls (H2).
+    - We found this in the held-out traces, after policy 1.0.0 was frozen, so it is not fixed. A fix
+      would count both signals over a window of recent calls.

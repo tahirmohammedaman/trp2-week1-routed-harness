@@ -8,7 +8,14 @@ held-out tasks and our own probes. Gaps are in KNOWN_GAPS.md.
 ## About the held-out results
 
 <!-- claims: results begin -->
-(written from RESULTS.md after the held-out runs)
+| # | Claim | Confidence | Evidence |
+|---|---|---|---|
+| R1 | On the five held-out tasks, Best passed the same two tasks as A (copier, fusesoc). B passed one (fusesoc). Routing neither gained nor lost a pass. | high for these five tasks; says nothing about pass rates beyond them (one run each, KNOWN_GAPS.md gap 10) | `RESULTS.md`; `runs/*/*/*/result.json` |
+| R2 | Best's total reference cost was 42% below A's ($3.86 vs $6.69). Almost all of the saving came from the three tasks nobody passed ($2.20 vs $5.30). On the two tasks both passed, Best cost 19% more ($1.66 vs $1.39). | high for the arithmetic; low that routing caused the saving: A's pyinfra trial ran to the agent timeout (207 calls), and the runs are not repeated | `RESULTS.md` per-task table |
+| R3 | Routing put 447 of Best's 476 calls (93.9%) on the strong model. The signals `no_progress` and `same_file_edited` held it there. | high | `traces/*.jsonl`; FAILURES.md H1 |
+| R4 | Step-down estimates came within about 2x of reported usage, and they overstated: the reported cost of the next 3 calls was 0.52 to 1.03 of the switch estimate. Switch-back estimates overstated by about 2x (0.39 to 0.57), because they price a warm target cold. | high for these 10 switches; medium beyond them | `scripts/switch_check.py`; RESULTS.md; KNOWN_GAPS.md gap 20 |
+| R5 | Each step-down paid for itself while it lasted. The reported cost of 3 calls on Lightning ($0.004 to $0.010) was below the estimate for staying on Step 5 ($0.012 to $0.044) on every step-down. | medium: the stay figure is an estimate, since the strong model was not run on those calls | `scripts/switch_check.py` |
+| R6 | Best's median latency per call (5.0 s) was lower than A's (6.9 s). | low: the three configurations shared one NIM key and the pacer at the same time (gap 11), so the latency is not the model's alone | `RESULTS.md` |
 <!-- claims: results end -->
 
 ## About the plugin
