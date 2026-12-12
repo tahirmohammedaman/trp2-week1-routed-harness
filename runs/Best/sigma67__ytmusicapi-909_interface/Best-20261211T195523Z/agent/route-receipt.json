@@ -1,0 +1,39 @@
+{
+  "kind": "route_receipt",
+  "policy_version": "1.0.0",
+  "engine": "signals",
+  "route_off": false,
+  "calls": 73,
+  "switches": 0,
+  "model_mix": {
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 73,
+      "subtask_calls": 0,
+      "failed_calls": 0,
+      "input_uncached": 87449,
+      "cache_read": 3645696,
+      "cache_write": 0,
+      "output": 38186,
+      "reference_cost_usd": 0.555124,
+      "share_of_calls": 1
+    }
+  },
+  "reference_cost_usd": {
+    "uncached_input": 0.087449,
+    "cached_input": 0.36457,
+    "cache_write": 0,
+    "output": 0.103102,
+    "total": 0.555121
+  },
+  "router_overhead_usd": 0,
+  "cache_hit_rate": 0.977,
+  "median_latency_ms": 6528,
+  "estimate_pinned_to_A": {
+    "label": "ESTIMATE",
+    "model": "nvidia/stepfun-ai/step-5-preview",
+    "usd": 0.555121,
+    "method": "same token counts priced at A's prices; A-served calls keep their cache split, others get A's observed hit rate in this run"
+  },
+  "prices_note": "reference prices from the policy file (see each model's price_source); actual spend $0 on free tiers",
+  "summary": "copperline-route receipt (policy 1.0.0, engine signals): 73 call(s): nvidia/stepfun-ai/step-5-preview 73 call(s); 0 switch(es). Reference cost $0.5551 (uncached input $0.0874, cached input $0.3646, output $0.1031); cache hit rate 97.7%. ESTIMATE if pinned to nvidia/stepfun-ai/step-5-preview: $0.5551. Actual spend $0 (free tiers)."
+}
