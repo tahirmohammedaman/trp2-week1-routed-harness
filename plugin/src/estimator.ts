@@ -35,6 +35,7 @@ export interface Estimate {
   since_last_s: number | null;
   ttl_s: number;
   horizon: number;
+  cold_reason: string | null;
   cheaper: "stay" | "switch";
 }
 
@@ -46,11 +47,12 @@ export function estimate(
   horizon: number,
   stayEvidence: CacheEvidence = "unconfirmed",
   targetEvidence: CacheEvidence = "unconfirmed",
+  coldReason: string | null = null, // e.g. "compaction": the current model's cache is gone whatever the gap
 ): Estimate {
   const cacheable = (p: ModelPrice) => p.min_cache_prefix_tokens == null || shape.prefixTokens >= p.min_cache_prefix_tokens;
   const curCaches = cacheable(current) && stayEvidence !== "never";
   const tgtCaches = cacheable(target) && targetEvidence !== "never";
-  const stayWarm = sinceLastS != null && sinceLastS <= current.cache_ttl_s && curCaches;
+  const stayWarm = coldReason == null && sinceLastS != null && sinceLastS <= current.cache_ttl_s && curCaches;
   let stay = callCost(current, shape, stayWarm, !stayWarm && curCaches);
   let sw = callCost(target, shape, false, tgtCaches);
   for (let i = 1; i < horizon; i++) {
@@ -66,6 +68,7 @@ export function estimate(
     since_last_s: sinceLastS,
     ttl_s: current.cache_ttl_s,
     horizon,
+    cold_reason: coldReason ?? (stayWarm ? null : sinceLastS == null ? "no_previous_call" : sinceLastS > current.cache_ttl_s ? "idle_gap" : "not_cacheable"),
     cheaper: sw < stay ? "switch" : "stay",
   };
 }

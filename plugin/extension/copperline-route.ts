@@ -78,6 +78,7 @@ export default function (pi: any) {
   let subtaskDir = process.env.ROUTE_SUBTASK_DIR ?? join(process.cwd(), "route-subtasks");
 
   let ledger: CacheLedger = {};
+  let coldReason: string | null = null; // set by a compaction, cleared by the next successful call
   let state: RouterState = initialState();
   let pending: Record<string, any> | null = null;
   let lastOk: { at: number; usage: CallUsage; model: string } | null = null;
@@ -137,7 +138,7 @@ export default function (pi: any) {
     return estimate(
       cur, tgt,
       { prefixTokens: prefix, newTokens: newTokensSinceLastResponse(messages), outputTokens: u?.output ?? 400 },
-      since, policy.no_switch.horizon_calls, cacheEvidence(ledger, current), cacheEvidence(ledger, to),
+      since, policy.no_switch.horizon_calls, cacheEvidence(ledger, current), cacheEvidence(ledger, to), coldReason,
     );
   }
 
@@ -305,6 +306,7 @@ export default function (pi: any) {
       const now = Date.now();
       recordCall(ledger, served, u, policy.models[served]?.min_cache_prefix_tokens ?? null, now);
       lastOk = { at: now, usage: u, model: served };
+      coldReason = null;
       if (m.durationMs != null) (latency[served] ??= []).push(m.durationMs);
     }
   });
@@ -313,6 +315,7 @@ export default function (pi: any) {
     const c = event.compactionEntry ?? {};
     const before = Object.fromEntries(Object.entries(ledger).map(([k, s]) => [k, s.lastCached]));
     ledger = {}; // a compaction rewrites the history: every model's cached prefix is gone
+    coldReason = "compaction"; // so the next estimate prices staying as cold too, and a switch costs nothing extra
     lastOk = lastOk ? { ...lastOk, usage: { input: Number(c.tokensAfter ?? 0) } } : null;
     write({ kind: "compact", reason: event.reason, tokens_before: c.tokensBefore ?? null, cache_reset: true, cached_tokens_lost: before, summary_call_usage: c.usage ?? null }, ctx);
   });

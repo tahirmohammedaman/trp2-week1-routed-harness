@@ -89,7 +89,16 @@ prices a switch as fully cold, which overstates its cost.
 
 Pi's compaction replaces the history with a summary, so every provider's cached prefix is gone.
 On `session_compact` the plugin clears its cache ledger for all models and writes a `compact` record
-(`cache_reset: true`, cached tokens lost per model). The next estimate sees a cold cache everywhere.
+(`cache_reset: true`, cached tokens lost per model), and sets `coldReason = "compaction"`, which
+`estimate()` in `plugin/src/estimator.ts` takes as its last argument: staying is then priced cold
+(whole prefix at the input price times the write multiple) even when the last call was seconds ago,
+so a switch costs nothing extra and the cheaper model wins on price. The flag clears on the next
+successful call. Every estimate records `cold_reason`: `compaction`, `idle_gap` (time since the last
+call is past the model's `cache_ttl_s`), `no_previous_call`, `not_cacheable`, or null when warm.
+A sub-task always starts cold: it runs in a fresh Pi process with only its spec, on the sub-task
+tier, so there is no warm cache to keep. (Before this fix on 12 Dec, the compaction reset cleared
+the ledger but the estimate still judged warmth from the time gap alone; none of the held-out runs
+compacted, so no reported figure changes.)
 The summary call itself is a `direct` request: the router does not route it, so it stays on the
 session's current model.
 

@@ -234,6 +234,17 @@ test("estimate: warm prefix makes staying cheaper; cold makes switching to the c
   assert.equal(cold.cheaper, "switch");
 });
 
+test("estimate: after a compaction staying is priced cold even with no idle gap", () => {
+  const shape = { prefixTokens: 30000, newTokens: 500, outputTokens: 400 };
+  const warm = estimate(policy.models[G], policy.models[N], shape, 10, 3, "reported", "unconfirmed");
+  const compacted = estimate(policy.models[G], policy.models[N], shape, 10, 3, "reported", "unconfirmed", "compaction");
+  assert.equal(warm.cold_reason, null);
+  assert.equal(compacted.stay_warm, false);
+  assert.equal(compacted.cold_reason, "compaction");
+  assert.ok(compacted.stay_usd > warm.stay_usd);
+  assert.equal(compacted.cheaper, "switch");
+});
+
 test("receipt: model mix, split cost, cache hit rate and a labelled pinned-to-A estimate", () => {
   const r = buildReceipt(policy, [
     { model: G, usage: { input: 10000, cacheRead: 10000, output: 500 }, failed: false, duration_ms: 3000, switched: false, routed: true },
