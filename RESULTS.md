@@ -3,11 +3,11 @@
 <!-- results.py: begin generated -->
 Held-out ids: 5 (HELDOUT.md). Reference prices: plugin/policy/route-policy.json (policy 1.0.0). Actual spend: $0 for every configuration (free tiers).
 
-| Config | Passed | Cost per passed task | Total cost: uncached input / cached input / output | Cache hit rate | Median latency per LLM call | Median wall-clock per task | Switches | LLM calls |
+| Config | Passed | Cost per passed task: uncached input / cached input / output | Total cost: uncached input / cached input / output | Cache hit rate | Median latency per LLM call | Median wall-clock per task | Switches | LLM calls |
 |---|---|---|---|---|---|---|---|---|
-| A | 2/5 | $3.3470 | $6.6939: $0.7314 / $5.0242 / $0.9382 | 98.6% | 6.9 s | 33.3 min | 0 | 611 |
-| B | 1/5 | $1.1105 | $1.1105: $0.0846 / $0.9896 / $0.0363 | 98.3% | 2.5 s | 19.2 min | 0 | 653 |
-| Best | 2/5 | $1.9310 | $3.8621: $0.5445 / $2.6244 / $0.6932 | 97.2% | 5.0 s | 20.1 min | 10 | 476 |
+| A | 2/5 | $3.3470: $0.3657 / $2.5121 / $0.4691 | $6.6939: $0.7314 / $5.0242 / $0.9382 | 98.6% | 6.9 s | 33.3 min | 0 | 611 |
+| B | 1/5 | $1.1105: $0.0846 / $0.9896 / $0.0363 | $1.1105: $0.0846 / $0.9896 / $0.0363 | 98.3% | 2.5 s | 19.2 min | 0 | 653 |
+| Best | 2/5 | $1.9310: $0.2722 / $1.3122 / $0.3466 | $3.8621: $0.5445 / $2.6244 / $0.6932 | 97.2% | 5.0 s | 20.1 min | 10 | 476 |
 
 Per task (the attempt that counts):
 

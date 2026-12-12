@@ -212,11 +212,15 @@ def build() -> str:
 
     out = []
     out.append(f"Held-out ids: {len(ids)} (HELDOUT.md). Reference prices: plugin/policy/route-policy.json (policy {policy()['policy_version']}). Actual spend: $0 for every configuration (free tiers).\n")
-    out.append("| Config | Passed | Cost per passed task | Total cost: uncached input / cached input / output | Cache hit rate | Median latency per LLM call | Median wall-clock per task | Switches | LLM calls |")
+    out.append("| Config | Passed | Cost per passed task: uncached input / cached input / output | Total cost: uncached input / cached input / output | Cache hit rate | Median latency per LLM call | Median wall-clock per task | Switches | LLM calls |")
     out.append("|---|---|---|---|---|---|---|---|---|")
     for cfg in CONFIGS:
         r = rows[cfg]
-        pp = money(r["per_pass"]) if r["per_pass"] is not None else "n/a (0 passed)"
+        if r["per_pass"] is not None:
+            n = r["passed"]
+            pp = f"{money(r['per_pass'])}: {money(r['cost']['uncached'] / n)} / {money(r['cost']['cached'] / n)} / {money(r['cost']['output'] / n)}"
+        else:
+            pp = "n/a (0 passed)"
         lat = f"{r['lat'] / 1000:.1f} s" if r["lat"] is not None else "n/a"
         wall = f"{r['wall'] / 60:.1f} min" if r["wall"] is not None else "n/a"
         ran = "" if r["ran"] == len(ids) else f" ({r['ran']} run)"
