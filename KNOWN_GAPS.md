@@ -156,3 +156,14 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     - Every step-down was undone within 3 to 6 calls (H2).
     - We found this in the held-out traces, after policy 1.0.0 was frozen, so it is not fixed. A fix
       would count both signals over a window of recent calls.
+25. **The held-out pool has two model vendors but only one serving provider.** Step 5 preview is
+    StepFun's model and Nemotron 3.5 Lightning is NVIDIA's. Both were served through NVIDIA NIM,
+    with one API endpoint and one key. The brief asks for at least two providers.
+    - The price ratio rule holds: Step 5 costs 10x Lightning per uncached input token ($1.00 vs
+      $0.10 per Mtok) and 10.8x per output token (`plugin/policy/route-policy.json`).
+    - A second provider (Gemini) was in the pool until rc.4. Its free tier of 20 requests per day
+      could not carry a held-out task (gap 1).
+    - The routing code is provider-agnostic: models are named `provider/model`, and the usage fields
+      for Google and OpenAI-style providers are covered by unit tests. Still, no held-out run
+      switched across two serving providers, so cross-provider effects (separate caches and keys,
+      Gemini's thought signatures) are untested there.
