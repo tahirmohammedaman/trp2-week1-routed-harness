@@ -27,7 +27,7 @@ held-out tasks and our own probes. Gaps are in KNOWN_GAPS.md.
 | P3 | Every switch is priced before it happens, and every decision records the stay and switch estimates against the other tier. | high | `plugin/src/router.ts` (`estimateFor` on every candidate switch); `estimate_other_tier` in every record from policy 1.0.0 on (`traces/`); extension test `plugin_loaded record, per-call decisions ...` |
 | P4 | Switch estimates overstate the cost of switching back to a model used a few calls earlier, because they price the target cold. | medium (one decision) | `runs/tuning/ASPP__pelita-863/Best-20261211T193904Z-tune-rc5`, call 10: estimate 15,515 tokens uncached; reported 2,183 uncached + 14,272 cached. KNOWN_GAPS.md gap 20. |
 | P5 | Routing can be turned off at once: `/route off` or `ROUTE=off` pins configuration A's model for every later call. | high | extension test `kill switch: /route off pins configuration A's model ...`; `plugin/extension/copperline-route.ts` (`off`). |
-| P6 | Compaction resets the cache ledger for all models. | medium: unit test only, no compaction seen in Harbor runs | extension test (the `session_compact` part); KNOWN_GAPS.md gap 15. |
+| P6 | Compaction resets the cache ledger for all models, and the next stay/switch estimate prices staying cold (`cold_reason: "compaction"`, since a5eb768). | medium: unit test only, no compaction seen in Harbor runs | extension test (the `session_compact` part); core test `estimate: after a compaction staying is priced cold`; `plugin/src/estimator.ts` `estimate()`; KNOWN_GAPS.md gap 15. |
 
 ## About the platform (findings nobody asked for)
 

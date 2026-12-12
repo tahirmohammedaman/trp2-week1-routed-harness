@@ -70,7 +70,10 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     (`runs/oracle/nesquena__hermes-webui-330_interface/oracle-hermes-20261211T195544Z`). So four of
     the five held-out tasks can be passed here, and ytmusicapi cannot (gap 13).
 15. **Compaction has unit tests only.** On `session_compact`, the plugin clears its cache ledger and
-    writes a `compact` record. We have not seen a compaction in a Harbor run.
+    writes a `compact` record. We have not seen a compaction in a Harbor run. Until 12 Dec (commit
+    a5eb768, after the held-out runs) the reset did not reach the stay/switch estimate, which still
+    judged warmth from the time since the last call; now `estimate()` takes `cold_reason: "compaction"`
+    and prices staying cold. No held-out run compacted, so no reported figure depends on either version.
 16. **Jev was not used.** Cloudflare returned HTTP 402 ("Insufficient unified billing credits") for
     `typesafe/jev` on a free account (`runs/observations/20261211T155644Z-decision-model-probe/`).
     The LLM engine uses Cloudflare's Clef through the same `classify()` interface instead.
