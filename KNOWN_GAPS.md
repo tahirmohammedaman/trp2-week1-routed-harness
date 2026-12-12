@@ -174,5 +174,6 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
     in every Best tuning and held-out run, but no run called it (0 `route_subtask` tool calls in the
     session logs under `runs/tuning/*/Best-*` and `runs/Best`). The second routing level is covered
     by tests only: `buildSpec` (spec fields, the "all the context you get" line, the size cap) in
-    `plugin/test/extension.test.ts`, and the sub-task tier choice in `plugin/test/core.test.ts`. We
+    `plugin/test/extension.test.ts`, and the `step_up_blocked` flag that sends sub-tasks to the strong
+    tier in `plugin/test/core.test.ts` (the tool's tier choice itself has no test). We
     have no measurement of what a sub-task costs or whether its result helps.
