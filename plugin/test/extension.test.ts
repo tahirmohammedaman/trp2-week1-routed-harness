@@ -11,7 +11,7 @@ process.env.ROUTE_RECORDS = join(dir, "records.jsonl");
 process.env.ROUTE_RECEIPT = join(dir, "receipt.json");
 process.env.ROUTE_ENGINE = "signals";
 delete process.env.ROUTE;
-const { default: extension, explain } = await import("../extension/copperline-route.ts");
+const { default: extension, explain, buildSpec } = await import("../extension/copperline-route.ts");
 const policy = JSON.parse(readFileSync(new URL("../policy/route-policy.json", import.meta.url), "utf8"));
 const G = policy.tiers.strong;
 const N = policy.tiers.cheap;
@@ -151,4 +151,13 @@ test("retries stay on the strong model until Pi's last retry, which fails over t
   await emit("message_end", { message: assistant(N, { input: 1000, cacheRead: 0, output: 50 }) });
   const d = records().filter((x) => x.kind === "decision").at(-1);
   assert.equal(d.rule_fired, "failover");
+});
+
+test("sub-task spec: carries goal, files, constraints and done-when, says it is all the context, and is capped", () => {
+  const spec = buildSpec({ goal: "Make test_x pass", files: ["src/a.py"], constraints: "Do not edit tests", acceptance: "pytest tests/test_x.py passes" }, 6000);
+  for (const part of ["GOAL\nMake test_x pass", "FILES\n- src/a.py", "CONSTRAINTS\nDo not edit tests", "DONE WHEN\npytest tests/test_x.py passes", "this spec is all the context you get"]) {
+    assert.ok(spec.includes(part), part);
+  }
+  assert.ok(!buildSpec({ goal: "g" }, 6000).includes("FILES"));
+  assert.equal(buildSpec({ goal: "x".repeat(10000) }, 6000).length, 6000);
 });

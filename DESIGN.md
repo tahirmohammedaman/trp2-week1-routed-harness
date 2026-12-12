@@ -45,6 +45,24 @@ can lower a floor.
 | Per LLM call | `route()` of `copperline/auto` | Pi's full context, untouched. The plugin never edits the request (`before_provider_request` is read-only) | A switch makes the next call pay the whole prefix uncached on the new model (cold cache), and the old model's thinking is dropped |
 | Sub-task | `route_subtask` tool | Only a written spec (goal, files, constraints, done-when), in a fresh `pi -p --no-session` in the same working directory | A cold start, but only for the spec, which is a few hundred tokens instead of the whole history. Usage goes back on the tool result, so Pi and Harbor count it |
 
+**What goes into a sub-task spec, and why** (`buildSpec` in `plugin/extension/copperline-route.ts`).
+The sub-task starts in a fresh process with no history, so the spec has to carry everything the
+parent learned that the child needs:
+
+- **GOAL**, stated completely: the child cannot ask "which test?" or look back at the conversation.
+- **FILES** to read or change: saves the child re-discovering the codebase, which on a cheap model
+  is most of the cost and most of the risk of editing the wrong file.
+- **CONSTRAINTS**, what it must not do (e.g. edit the tests): the parent's knowledge of the task
+  rules does not travel any other way.
+- **DONE WHEN**, a check such as a command that must pass: without it the child cannot tell when to
+  stop, and the parent cannot judge its report.
+- A first line telling the child that the spec is all the context it gets, and a last line asking for
+  a short report (files changed, what was checked, what is left), which comes back as the tool result.
+
+The spec is capped at `subtasks.max_spec_chars` (6000) so a sub-task stays cheap. The tool's prompt
+guideline asks the parent to include what it already tried and the failing command. No held-out run
+called `route_subtask` (KNOWN_GAPS.md gap 26).
+
 ## Switch-cost model (`plugin/src/estimator.ts`)
 
 The router prices H = 3 calls both ways before any switch:

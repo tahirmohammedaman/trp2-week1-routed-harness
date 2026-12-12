@@ -170,3 +170,9 @@ Every gap we know of, grouped by where it bites. "Observed" means our own runs (
       for Google and OpenAI-style providers are covered by unit tests. Still, no held-out run
       switched across two serving providers, so cross-provider effects (separate caches and keys,
       Gemini's thought signatures) are untested there.
+26. **The sub-task level was never used in a Harbor run.** `route_subtask` was offered to the agent
+    in every Best tuning and held-out run, but no run called it (0 `route_subtask` tool calls in the
+    session logs under `runs/tuning/*/Best-*` and `runs/Best`). The second routing level is covered
+    by tests only: `buildSpec` (spec fields, the "all the context you get" line, the size cap) in
+    `plugin/test/extension.test.ts`, and the sub-task tier choice in `plugin/test/core.test.ts`. We
+    have no measurement of what a sub-task costs or whether its result helps.

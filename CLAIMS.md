@@ -5,6 +5,12 @@ claim holds beyond the runs named: **high** means checked several ways or by tes
 one or two observations, **low** means plausible but thin. Nothing here reaches beyond the five
 held-out tasks and our own probes. Gaps are in KNOWN_GAPS.md.
 
+**How small a difference these runs can show.** Each configuration ran the five held-out tasks once.
+A pass rate moves in steps of one task (20 points), so a smaller drop cannot be seen at all, and
+even a two-task gap would not be convincing: 2/5 against 0/5 has a one-sided Fisher exact p of
+10/45 = 0.22. "Best passed the same tasks as A" (R1) therefore means no difference was seen, not
+that routing costs no quality.
+
 ## About the held-out results
 
 <!-- claims: results begin -->
